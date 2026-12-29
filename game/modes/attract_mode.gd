@@ -42,7 +42,7 @@ func tick(dt: float) -> void:
 	if _held:
 		return
 	_t += dt
-	if _t > 24.0 or _bot.done or (session.player.sim.speed() < 1.5 and _t > 5.0):
+	if _t > 24.0 or _bot.done or (session.player.sim.speed() < 1.5 and session.player.sim.mode != RiderSim.Mode.BAIL and _t > 5.0):
 		main.blink(_cut)
 		_t = 0.0
 

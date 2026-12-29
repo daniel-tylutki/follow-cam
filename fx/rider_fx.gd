@@ -133,6 +133,8 @@ func _on_event(event: String, d: Dictionary) -> void:
 							Vector3(_rng.randf_range(-2, 2), _rng.randf_range(0, 2), _rng.randf_range(-2, 2)), 0.10, 1.3, Color(0.25, 0.5, 0.42), 5.0)
 		"tumble_hit":
 			snow.burst(d.pos, s.n, s.vel * 0.5, clampf(d.speed * 0.4, 1.5, 6.0), int(clampf(d.speed * 2.4, 8, 36)))
+		"shake_off":
+			snow.burst(s.pos + s.n * 1.0, s.n, s.vel * 0.5, 1.7, 16)
 		"slam":
 			snow.burst(s.pos, s.n, s.vel * 0.5, 6.0, 44)
 		"scrape":

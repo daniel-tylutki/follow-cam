@@ -82,6 +82,10 @@ var last_rail_time := 0.0
 var tumble := Vector3.ZERO
 var tumble_basis := Basis.IDENTITY
 var bail_wait := 0.0
+var rise := 0.0                ## getting back up: 0 still tumbling, 1 on the feet
+var rise_from := Basis.IDENTITY
+var rise_side := 1.0           ## 1 when the downhill side is on the right, -1 on the left
+var stance := 1.0              ## snowboard: 1 regular, -1 goofy (faces the other way)
 
 # --- lift
 var lift: Lift = null
@@ -133,6 +137,7 @@ func spawn(x: float, z: float, yaw: float, speed := 0.0) -> void:
 	lift = null
 	rail = null
 	grab = 0
+	rise = 0.0
 	invulnerable = 0.6
 	_near.clear()
 	set_mode(Mode.GROUND)
@@ -255,6 +260,7 @@ func bail(reason: String, impulse := Vector3.ZERO) -> void:
 	surge = 0.0
 	boosting = false
 	bail_wait = 0.0
+	rise = 0.0
 	set_mode(Mode.BAIL)
 
 

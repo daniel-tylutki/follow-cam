@@ -87,6 +87,7 @@ func tick(dt: float) -> void:
 	if ground == null:
 		return
 	Perf.begin("  physics")
+	sim.stance = rig.side
 	if not frozen:
 		_left = minf(_left + dt, 0.10)
 		while _left >= Tuning.STEP:

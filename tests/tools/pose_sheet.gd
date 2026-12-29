@@ -1,5 +1,5 @@
 extends Node3D
-## Developer tool: contact sheet of rider poses. args: board=0|1 set=ride|grab out=file.png view=back|side|front [switch=1] [goofy=1]
+## Developer tool: contact sheet of rider poses. args: board=0|1 set=ride|grab|getup out=file.png view=back|side|front [switch=1] [goofy=1]
 
 func _ready() -> void:
 	var a := {"board": "0", "set": "ride", "out": "user://poses.png", "view": "back", "outfit": "0", "switch": "0", "goofy": "0"}
@@ -23,6 +23,8 @@ func _ready() -> void:
 	var names: Array = ["idle", "glide", "left", "right", "power", "tuck", "crouch", "brake", "skate", "air", "spin", "grind", "slide", "butter", "bail", "lift"]
 	if a.set == "grab":
 		names = ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"]
+	if a.set == "getup":
+		names = ["up0.05", "up0.2", "up0.35", "up0.5", "up0.62", "up0.74", "up0.86", "up0.98"]
 	var cols := 8 if a.set == "ride" else 4
 	for i in names.size():
 		var rig := RiderRig.new()
@@ -34,6 +36,7 @@ func _ready() -> void:
 		an.setup(rig)
 		var s := RiderSim.new()
 		s.set_discipline(board)
+		s.rise_side = rig.side
 		_state(s, names[i])
 		if a.switch == "1":
 			s.travel = -1.0
@@ -68,6 +71,9 @@ func _ready() -> void:
 func _state(s: RiderSim, id: String) -> void:
 	s.vel = Vector3(0, 0, -18)
 	s.mode = RiderSim.Mode.GROUND
+	if id.begins_with("up"):
+		s.mode = RiderSim.Mode.BAIL
+		s.rise = float(id.substr(2))
 	match id:
 		"idle":
 			s.vel = Vector3.ZERO

@@ -40,7 +40,7 @@ func _step(dt: float) -> void:
 	_try("combo", session.tracker.combo.mult)
 	var p := session.player.pos_now
 	# past the stunt and out of speed counts as done too
-	_stall = _stall + dt if sim.speed() < 2.0 and _spot != Vector3.INF and p.z > _spot.z else 0.0
+	_stall = _stall + dt if sim.speed() < 2.0 and sim.mode != RiderSim.Mode.BAIL and _spot != Vector3.INF and p.z > _spot.z else 0.0
 	if running and (p.z > goal_z or _stall > 2.5):
 		fail("Not all of it" if true in _done else "That wasn't it")
 

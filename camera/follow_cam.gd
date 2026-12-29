@@ -39,6 +39,7 @@ var _friend_air := false
 var _t := 0.0
 var _noise := FastNoiseLite.new()
 var _pipe := 0.0
+var _low := 0.0                  ## the rider is getting up from the snow: aim lower
 var _cut := true
 
 
@@ -111,7 +112,7 @@ func _follow(dt: float, s: RiderSim, p: Vector3, v: Vector3, speed: float) -> vo
 	if s.boosting or s.surge > 0.0:
 		dist += 1.0
 	if s.mode == RiderSim.Mode.BAIL:
-		dist += 0.8
+		dist += 0.8 if s.rise == 0.0 else 1.1
 	if s.mode == RiderSim.Mode.LIFT:
 		dist = 0.9                          # beside the chair: from behind, the backrest hides the rider
 	if wide:
@@ -134,6 +135,8 @@ func _follow(dt: float, s: RiderSim, p: Vector3, v: Vector3, speed: float) -> vo
 		side = 1.7 if wander >= 0.0 else -1.7
 	if s.mode == RiderSim.Mode.LIFT:
 		side = 5.0
+	if s.mode == RiderSim.Mode.BAIL and s.rise > 0.0:
+		side = 1.9 if _side.x >= 0.0 else -1.9        # getting up looks best from a corner
 	side = _side.step(side, dt) if not _cut else side
 	if _cut:
 		_side.reset(side)
@@ -198,6 +201,8 @@ func _follow(dt: float, s: RiderSim, p: Vector3, v: Vector3, speed: float) -> vo
 	var body := p + Vector3.UP * 0.95
 	if air:
 		body = p + s.air_up * 0.85
+	_low = lerpf(_low, 1.0 if s.mode == RiderSim.Mode.BAIL and s.rise > 0.0 else 0.0, 1.0 - exp(-6.0 * dt)) if not _cut else 0.0
+	body.y -= 0.35 * _low
 	var look := body + v * 0.055 + _head * 0.6
 	var to := (look - c).normalized()
 	var up_shift := lerpf(0.075, 0.115, fast)            # rider sits below the centre of the frame
@@ -205,6 +210,7 @@ func _follow(dt: float, s: RiderSim, p: Vector3, v: Vector3, speed: float) -> vo
 		up_shift = lerpf(up_shift, -0.03, smoothstep(0.25, 0.8, s.air_time) * (0.4 + 0.6 * smoothstep(0.8, 0.2, s.eta)))
 	if _pipe > 0.5:
 		up_shift = 0.0
+	up_shift *= 1.0 - _low
 	to = to.rotated(to.cross(Vector3.UP).normalized(), up_shift)
 	if orbit.length_squared() > 0.0001:
 		var o := Basis(Vector3.UP, -orbit.x)

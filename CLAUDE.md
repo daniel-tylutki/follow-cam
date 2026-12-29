@@ -76,6 +76,8 @@ Maps are generated: edit `tools/mapgen/maps/<id>.py`, rebuild, never edit `world
 - Blender: +Y forward (Godot -Z), +Z up, origin on the ground, scale applied, vertex colours only, no textures. Materials called
   `glow` / `glow_far` become emissive.
 - Kicker ramps bring their own base plane, so terrain work cannot bend a ramp. Trick assist turns the skis with the flight path.
+- A crash (`BailMode`) is a tumble, then `s.rise` 0..1: getting up across the slope (`player/visual/get_up_poses.gd`), turning downhill last.
+  Look at it with `pose_sheet` set=getup, or the `crash` command of `play.tscn`. Holding jump makes it twice as fast.
 - Rail assist: a pop right before a rail becomes a hop onto it (`_fit_to_rail`), in the air the rider is pulled over it and pressed
   down a little (`_rail_assist`). Never pull along the rail, that brakes. `rail_test` is the judge.
 - `Ground` is one shared object: `sample()` leaves its answer in fields that the next skier overwrites. Read them at once; what a

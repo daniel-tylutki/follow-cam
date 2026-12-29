@@ -4,7 +4,7 @@ extends Node
 ## Run with --fixed-fps 60 so time runs as fast as the machine allows.
 ##
 ## commands: ready | wait <s> | shot [label] | press <action> | hold <action> <s> | menu <name> | back | free <map> <cond> | mission <id> |
-##           onetake | bot <run> [index] [style] | bot path|gates|line | bot to x,z|x,z|... | bot off | place <x> <z> <yaw deg> [speed] | cond <id> | view | hud 0/1 | card <map> <x> <y> <width> | medal <id> <n> |
+##           onetake | bot <run> [index] [style] | bot path|gates|line | bot to x,z|x,z|... | bot off | place <x> <z> <yaw deg> [speed] | crash | cond <id> | view | hud 0/1 | card <map> <x> <y> <width> | medal <id> <n> |
 ##           gear <key> <value> | set <setting> <value> | finish <ok 0/1> <value> | tips off | state
 
 var main: Main
@@ -86,6 +86,8 @@ func _run(c: PackedStringArray) -> void:
 			_bot(c)
 		"place":
 			main.session.place(float(c[1]), float(c[2]), deg_to_rad(float(c[3])), float(c[4]) if c.size() > 4 else 0.0)
+		"crash":
+			main.session.player.sim.bail("landing", Vector3(0, 3, 0))
 		"cond":
 			main.session.set_conditions(c[1])
 		"card":

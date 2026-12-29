@@ -49,7 +49,10 @@ func update(s: RiderSim, dt: float) -> void:
 			_grind(s, t)
 			rate = 14.0
 		RiderSim.Mode.BAIL:
-			_bail(s, t)
+			if s.rise > 0.0:
+				GetUpPoses.apply(s.rise, rig.is_board, s.rise_side, t)
+			else:
+				_bail(s, t)
 			rate = 16.0
 		RiderSim.Mode.LIFT:
 			if s.lift_in > 0.0:
