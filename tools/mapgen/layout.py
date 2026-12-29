@@ -166,6 +166,12 @@ class Layout:
         self.lifts.append(dict(id=lid, name=name, p=[[float(p[0]), float(y), float(p[1]), float(h)] for p, y, h in zip(pts, ty, hs)]))
         return self.lifts[-1]
 
+    def move_lift(self, lid, posts):
+        """Puts a finished lift somewhere else without touching terrain, trees or anything else on the map.
+        posts: (x, z, height) from the bottom station to the top one."""
+        l = next(q for q in self.lifts if q["id"] == lid)
+        l["p"] = [[float(x), self.y(x, z), float(z), float(h)] for x, z, h in posts]
+
     # ---- gameplay ---------------------------------------------------------------------------------------
     def zone(self, zid, name, sub, poly):
         self.zones.append(dict(id=zid, name=name, sub=sub, poly=[[float(a), float(b)] for a, b in poly]))

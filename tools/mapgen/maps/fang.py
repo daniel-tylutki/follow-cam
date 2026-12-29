@@ -189,7 +189,13 @@ def place(L, r):
         L.prop("lamp_post", -19, z); L.prop("lamp_post", 19, z)
     L.prop("ski_rack", -30, 2966, yaw=72)
     # --- lift and markers
+    # moved later to just past the finish line: the first call shapes the ground and clears the trees, so keep it as it is
     L.lift("goat", "Old Goat Chair", (-104, 2950), (-70, 150), 150)
+    L.move_lift("goat", [
+        (-39, 2956, 5.6), (-40.632, 2808.316, 10), (-42.753, 2616.326, 16), (-43.895, 2512.947, 14.8), (-45.526, 2365.263, 21.2),
+        (-47.158, 2217.579, 14.8), (-48.789, 2069.895, 14.4), (-50.258, 1936.979, 10), (-52.053, 1774.526, 11.6), (-53.684, 1626.842, 10),
+        (-55.316, 1479.158, 10), (-56.947, 1331.474, 10), (-58.579, 1183.789, 12), (-60.211, 1036.105, 10), (-61.842, 888.421, 10),
+        (-63.474, 740.737, 10), (-65.105, 593.053, 10), (-66.737, 445.368, 10), (-69.543, 191.352, 23.6), (-70, 150, 5.6)])
     for run in (glacier, needle, spines, moraine):
         for i, s in enumerate(np.arange(60, run.length - 60, 150.0)):
             p, d = run.frame(s, (run.width * 0.5 + 3.0) * (1 if i % 2 else -1))

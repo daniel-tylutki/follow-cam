@@ -123,7 +123,13 @@ def place(L, r):
         p, d = woods.frame(s, 9.5 if i % 2 else -9.5)
         L.prop("lamp_post", p[0], p[1], yaw=heading(d))
     # --- lifts
+    # moved later to just past the finish line: the first call shapes the ground and clears the trees, so keep it as it is
     L.lift("owl", "Night Owl Express", (64, 1846), (52, 92), 126)
+    L.move_lift("owl", [
+        (15, 1944, 5.6), (17.467, 1820.533, 14), (19.933, 1697.067, 11.2), (22.4, 1573.6, 21.2), (24.867, 1450.133, 13.6),
+        (27.333, 1326.667, 17.2), (29.8, 1203.2, 12), (32.267, 1079.733, 17.6), (34.733, 956.267, 16), (37.2, 832.8, 10),
+        (39.667, 709.333, 10), (42.133, 585.867, 13.6), (44.6, 462.4, 17.6), (47.067, 338.933, 16.8), (49.089, 237.691, 26),
+        (52, 92, 5.6)])
     L.lift("tow", "Pipe Tow", (196, 1602), (196, 1392), 84)
     # --- the plaza
     L.prop("lodge", -84, 1944, yaw=78, dy=-0.4, clear=26)

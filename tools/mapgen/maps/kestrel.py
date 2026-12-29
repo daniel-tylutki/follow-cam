@@ -123,7 +123,13 @@ def place(L, r):
     L.prop("dock", 566, 2868, yaw=90, y=None)
     L.prop("campfire", 700, 2800); L.prop("bench", 697, 2803, yaw=40); L.prop("bench", 703, 2797, yaw=220)
     # --- lifts
+    # moved later to just past the finish line: the first call shapes the ground and clears the trees, so keep it as it is
     L.lift("village", "Village Express", (150, 3850), (372, 2092))
+    L.move_lift("village", [
+        (42, 3985, 5.6), (61.412, 3873.647, 24.8), (80.824, 3762.294, 10), (93.635, 3688.801, 10), (119.647, 3539.588, 10),
+        (139.059, 3428.235, 20.8), (158.471, 3316.882, 22.4), (177.882, 3205.529, 16), (197.294, 3094.176, 10), (216.706, 2982.824, 17.6),
+        (236.118, 2871.471, 17.2), (255.529, 2760.118, 15.6), (274.941, 2648.765, 14.4), (294.353, 2537.412, 10), (313.765, 2426.059, 10),
+        (333.176, 2314.706, 10), (362.294, 2147.676, 16), (372, 2092, 5.6)])
     L.lift("summit", "Summit Chair", (296, 2128), (118, 156))
     L.lift("park", "Yard Chair", (42, 3180), (34, 2196))
     for l in L.lifts:
