@@ -1,6 +1,6 @@
 class_name LoadingScreen
 extends Control
-## Ink screen with a skier's line drawn as the bar fills.
+## Green screen, painted like the trail sign of the title, with a skier's line drawn as the bar fills.
 
 var progress := 0.0
 var label := ""
@@ -37,9 +37,9 @@ func finish() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(UiKit.INK, _a))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(TitleMenu.Wood.GREEN, _a))
 	var c := size * 0.5
-	UiKit.text(self, c + Vector2(0, -34), _title, 52, Color(UiKit.PAPER, _a), 900, true, 1, 0)
+	UiKit.text(self, c + Vector2(0, -34), _title, 52, Color(TitleMenu.Wood.CREAM, _a), 700, false, 1, 0)
 	var w := 420.0
 	var pts := PackedVector2Array()
 	var done := PackedVector2Array()
@@ -49,8 +49,8 @@ func _draw() -> void:
 		pts.append(p)
 		if u <= progress:
 			done.append(p)
-	draw_polyline(pts, Color(UiKit.PAPER, 0.16 * _a), 4.0, true)
+	draw_polyline(pts, Color(TitleMenu.Wood.CREAM, 0.16 * _a), 4.0, true)
 	if done.size() > 1:
-		draw_polyline(done, Color(UiKit.AMBER, _a), 4.0, true)
-		draw_circle(done[-1], 6.0, Color(UiKit.PAPER, _a))
-	UiKit.text(self, c + Vector2(0, 66), label, 17, Color(UiKit.MIST, _a), 600, false, 1, 0)
+		draw_polyline(done, Color(TitleMenu.Wood.CREAM, _a), 4.0, true)
+		draw_circle(done[-1], 6.0, Color(TitleMenu.Wood.CREAM, _a))
+	UiKit.text(self, c + Vector2(0, 66), label, 17, Color(TitleMenu.Wood.CREAM, 0.85 * _a), 600, false, 1, 0)

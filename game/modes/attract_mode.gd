@@ -11,6 +11,7 @@ var _held := false
 func begin() -> void:
 	session.allow_interact = false
 	hud.show_ride(false)
+	hud.viewfinder.visible = false
 	hud.titles.prompt = ""
 	session.friend.enabled = false
 	session.cam.menu_frame = true
@@ -58,6 +59,7 @@ func hold(on: bool) -> void:
 
 
 func finish() -> void:
+	hud.viewfinder.visible = true
 	session.player.bot = null
 	session.cam.menu_frame = false
 	session.allow_interact = true
