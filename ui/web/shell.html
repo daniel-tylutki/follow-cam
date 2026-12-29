@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+	<!-- Page around the game. Godot fills in the $GODOT_ placeholders on export (see export_presets.cfg). -->
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="theme-color" content="#141b35">
+		<title>Follow Cam</title>
+		<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #f6f8ff; background: #141b35; overflow: hidden; touch-action: none; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status { position: absolute; inset: 0; background: #141b35; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .45s; }
+#status.gone { opacity: 0; pointer-events: none; }
+#logo { font-weight: 900; font-style: italic; font-size: min(15vw, 104px); line-height: .84; letter-spacing: -.04em; }
+#logo span { color: #ffb347; }
+#logo i { display: inline-block; width: .27em; height: .27em; margin-left: .12em; border-radius: 50%; background: #ff5a4e; animation: rec 1.2s steps(1) infinite; }
+@keyframes rec { 60% { opacity: .25; } }
+#track { width: min(70vw, 420px); margin-top: 44px; }
+#track path { fill: none; stroke-width: 4; stroke-linecap: round; }
+#hint { margin-top: 18px; font-size: 15px; font-weight: 600; color: #c3cce6; min-height: 1.4em; text-align: center; max-width: 80vw; white-space: pre-line; }
+#turn { display: none; position: absolute; inset: 0; z-index: 2; background: #141b35; flex-direction: column; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+#turn i { width: 58px; height: 98px; margin-bottom: 34px; border: 5px solid #ffb347; border-radius: 13px; animation: turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+		<noscript>Follow Cam needs JavaScript.</noscript>
+		<div id="status">
+			<div id="logo">FOLLOW<br><span>CAM</span><i></i></div>
+			<svg id="track" viewBox="0 0 420 40"><path id="line-back" stroke="#f6f8ff" stroke-opacity=".16"/><path id="line" stroke="#ffb347"/></svg>
+			<div id="hint">Riding up the lift</div>
+		</div>
+		<div id="turn"><i></i>Turn your phone sideways</div>
+		<script>
+// Godot 4.8 compiles every lit shader once with all light types on. Its area light code alone keeps Direct3D busy for
+// 0.6 s per shader, and this game has no area lights, so it is switched off here: a first visit loads 10 s sooner.
+// (Remove this if you ever add an AreaLight3D.)
+(function () {
+	const original = WebGL2RenderingContext.prototype.shaderSource;
+	WebGL2RenderingContext.prototype.shaderSource = function (shader, source) {
+		if (source.startsWith('#version') && source.includes('DISABLE_LIGHT_AREA')) {
+			const line = source.indexOf('\n') + 1;
+			source = source.slice(0, line) + '#define DISABLE_LIGHT_AREA\n' + source.slice(line);
+		}
+		return original.call(this, shader, source);
+	};
+}());
+		</script>
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const status = document.getElementById('status');
+	const hint = document.getElementById('hint');
+	const line = document.getElementById('line');
+	let d = '';
+	for (let i = 0; i <= 80; i++) {
+		d += (i ? 'L' : 'M') + (6 + i * 5.1).toFixed(1) + ' ' + (20 + Math.sin(i / 80 * Math.PI * 5) * 12).toFixed(1);
+	}
+	line.setAttribute('d', d);
+	document.getElementById('line-back').setAttribute('d', d);
+	const length = line.getTotalLength();
+	line.style.strokeDasharray = length;
+	const progress = (p) => { line.style.strokeDashoffset = length * (1 - p); };
+	progress(0);
+
+	const hide = () => {
+		status.classList.add('gone');
+		setTimeout(() => status.remove(), 600);
+	};
+	const fail = (err) => {
+		console.error(err);
+		hint.textContent = err instanceof Error ? err.message : String(err || 'Something went wrong while loading.');
+	};
+	// The game calls this as soon as its own loading screen is on the canvas.
+	window.followCamReady = hide;
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		fail('This browser is missing something the game needs:\n' + missing.join('\n'));
+		return;
+	}
+	engine.startGame({
+		onProgress: (current, total) => {
+			if (total > 0) {
+				progress(current / total);
+				hint.textContent = current < total ? 'Riding up the lift   ' + Math.round(current / 1048576) + ' / ' + Math.round(total / 1048576) + ' MB' : 'Clicking into bindings';
+			}
+		},
+	}).then(() => setTimeout(hide, 6000), fail);
+}());
+		</script>
+	</body>
+</html>

@@ -1,0 +1,16 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Exported game (rebuild it, see CLAUDE.md); the marker file keeps Godot from importing it
+/build/*
+!/build/.gdignore
+
+# Python and Blender leftovers of the asset scripts
+__pycache__/
+*.pyc
+*.blend1
+
+# Personal Claude Code settings
+.claude/settings.local.json
+CLAUDE.local.md
