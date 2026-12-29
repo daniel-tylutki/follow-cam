@@ -10,6 +10,7 @@ checks() {
 	echo "resources    check_all"
 	echo "tricks       trick_test"
 	echo "one_take     one_take_test"
+	for m in kestrel starlight fang; do echo "lifts_$m  lift_test map=$m"; done
 	for m in kestrel starlight; do echo "pipes_$m  pipe_test map=$m"; done
 	for m in kestrel starlight fang; do echo "rails_$m  rail_test map=$m"; done
 	for i in 1 2 3 4 5; do echo "missions_kestrel_$i  mission_test map=kestrel part=$i/5"; done

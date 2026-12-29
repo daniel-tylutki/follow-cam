@@ -52,8 +52,11 @@ func update(s: RiderSim, dt: float) -> void:
 			_bail(s, t)
 			rate = 16.0
 		RiderSim.Mode.LIFT:
-			_sit(t)
-			rate = 7.0
+			if s.lift_in > 0.0:
+				_sit(t)
+				rate = 9.0
+			else:
+				_ground(s, t, dt)           # waiting for the chair
 	if s.mode != RiderSim.Mode.BAIL:
 		t.pelvis.y += squash
 		t.chest_rot.x += squash * 1.1
@@ -382,17 +385,17 @@ func _bail(s: RiderSim, t: RiderPose) -> void:
 
 func _sit(t: RiderPose) -> void:
 	var sw := sin(_t * 1.6) * 0.08
-	t.pelvis = Vector3(0, 0.56, 0.18)
+	t.pelvis = Vector3(0, 0.56, 0.08)
 	t.pelvis_rot = Vector3(0.05, 0, 0)
 	t.chest_rot = Vector3(-0.04, sin(_t * 0.4) * 0.12, 0)
 	t.head_rot = Vector3(-0.05, sin(_t * 0.31) * 0.75, 0)
 	t.hand_l = Vector3(-0.26, 0.02, -0.34)
 	t.hand_r = Vector3(0.26, 0.02, -0.34)
-	t.gear_l = Vector3(-0.12, 0.0, -0.32 + sw)
-	t.gear_r = Vector3(0.12, 0.0, -0.32 - sw)
+	t.gear_l = Vector3(-0.12, 0.0, -0.42 + sw)
+	t.gear_r = Vector3(0.12, 0.0, -0.42 - sw)
 	t.gear_l_rot = Vector3(-0.05 + sw, 0.04, 0)
 	t.gear_r_rot = Vector3(-0.05 - sw, -0.04, 0)
 	t.pole = Vector3(0.15, -0.55, -0.5)
 	if rig.is_board:
-		t.gear_l = Vector3(0, 0.0, -0.30)
+		t.gear_l = Vector3(0, 0.0, -0.40)
 		t.gear_l_rot = Vector3(sw, 0.9, 0)

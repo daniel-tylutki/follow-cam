@@ -9,6 +9,8 @@ uniform vec3 start;      // bottom of the line (x, 0, z)
 uniform vec3 dir;        // horizontal direction, bottom to top
 uniform float line_length = 100.0;
 uniform float phase = 0.0;
+uniform float gap = 28.0;    // between chairs
+uniform float clock = 0.0;   // seconds; not TIME, which runs on while the game is paused
 uniform float side = 3.0;
 uniform float fill = 0.0;
 varying vec3 tone;
@@ -20,9 +22,10 @@ float cable(float s) {
 }
 
 void vertex() {
-	// INSTANCE_CUSTOM: x = place on the loop, y = seat offset, rgb of COLOR = jacket tint
+	// INSTANCE_CUSTOM: x = number of the chair (half floats: metres would be rounded to 1 or 2 m on a long lift), y = seat offset, rgb of COLOR = jacket tint
 	float loop = line_length * 2.0;
-	float s = mod(INSTANCE_CUSTOM.x + phase, loop);
+	float place = floor(INSTANCE_CUSTOM.x + 0.5) * gap;
+	float s = mod(place + phase, loop);
 	float up = step(s, line_length);
 	float d = mix(loop - s, s, up);
 	float face = mix(-1.0, 1.0, up);
@@ -30,10 +33,10 @@ void vertex() {
 	vec3 right = vec3(-fwd.z, 0.0, fwd.x);
 	vec3 base = start + dir * d + right * side;
 	base.y = cable(d);
-	float sway = sin(TIME * 0.9 + INSTANCE_CUSTOM.x * 0.7) * 0.05;
+	float sway = sin(clock * 0.9 + place * 0.7) * 0.05;
 	vec3 v = VERTEX;
 	v.x += INSTANCE_CUSTOM.y;
-	v.x += v.y * sway;
+	v.x += (v.y + MODEL_MATRIX[3].y) * sway;   // passengers hang below the cable by their instance transform
 	// models face -Z
 	vec3 p = base + right * v.x + vec3(0.0, v.y, 0.0) - fwd * v.z;
 	vec3 n = right * NORMAL.x + vec3(0.0, NORMAL.y, 0.0) - fwd * NORMAL.z;

@@ -85,7 +85,10 @@ var bail_wait := 0.0
 
 # --- lift
 var lift: Lift = null
-var lift_s := 0.0
+var lift_chair := 0            ## number of the chair
+var lift_from := Vector3.ZERO   ## where the rider waits for it
+var lift_up := Vector3.UP       ## slope of the snow there
+var lift_in := 0.0              ## 0 waiting on the snow, 1 seated
 
 # --- meters
 var stoke := 0.35                  ## boost energy 0..1

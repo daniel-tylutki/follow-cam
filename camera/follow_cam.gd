@@ -113,7 +113,7 @@ func _follow(dt: float, s: RiderSim, p: Vector3, v: Vector3, speed: float) -> vo
 	if s.mode == RiderSim.Mode.BAIL:
 		dist += 0.8
 	if s.mode == RiderSim.Mode.LIFT:
-		dist = 5.6
+		dist = 0.9                          # beside the chair: from behind, the backrest hides the rider
 	if wide:
 		dist = dist * 1.65 + 1.5
 	dist = _dist.step(dist, dt) if not _cut else dist
@@ -133,7 +133,7 @@ func _follow(dt: float, s: RiderSim, p: Vector3, v: Vector3, speed: float) -> vo
 	if s.mode == RiderSim.Mode.GRIND:
 		side = 1.7 if wander >= 0.0 else -1.7
 	if s.mode == RiderSim.Mode.LIFT:
-		side = 3.4
+		side = 5.0
 	side = _side.step(side, dt) if not _cut else side
 	if _cut:
 		_side.reset(side)
@@ -162,7 +162,7 @@ func _follow(dt: float, s: RiderSim, p: Vector3, v: Vector3, speed: float) -> vo
 		y += clampf(p.y - target.y, 0.0, 9.0) * 0.38       # the friend sees the jump coming and rises with it
 		y = maxf(y, p.y + 0.5 - 0.46 * Vector2(p.x - target.x, p.z - target.z).length())   # never film straight up
 	if s.mode == RiderSim.Mode.LIFT:
-		y = p.y + 0.9
+		y = p.y + 1.3
 	target.y = y
 	# --- spring to it, moving along with the target so speed alone causes no lag
 	var tv := (target - _last_target) / dt if not _cut else v

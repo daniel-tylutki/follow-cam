@@ -122,6 +122,13 @@ func _capture() -> void:
 
 
 func _place(dt: float) -> void:
+	if sim.mode == RiderSim.Mode.LIFT:
+		LiftMode.follow(sim, _left)     # exactly on the chair as it is drawn this frame
+		_capture()
+		_pos0 = _pos1
+		_basis0 = _basis1
+		if sim.lift_in <= 0.0 or sim.lift_in >= 1.0:
+			basis_now = _basis1
 	var k := _left / Tuning.STEP
 	if _pos0.distance_squared_to(_pos1) > 9.0:
 		k = 1.0

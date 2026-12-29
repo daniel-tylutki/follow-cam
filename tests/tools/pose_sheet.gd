@@ -109,3 +109,4 @@ func _state(s: RiderSim, id: String) -> void:
 			s.tumble = Vector3(8, 0, 0)
 		"lift":
 			s.mode = RiderSim.Mode.LIFT
+			s.lift_in = 1.0

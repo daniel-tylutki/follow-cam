@@ -38,7 +38,7 @@ Everything else below is for Git Bash in the project folder, with these set:
 
 Tests (`tests/`): `check_all` loads every resource, `trick_test` recognition and scoring, `ride_test` the autopilot down every
 run, `mission_test` every mission through the real game flow, `one_take_test` the endless mode, `pipe_test` airs in the half pipes,
-`rail_test` how much of every rail gets used at five speeds. `tools/blender/validate.py` checks the .glb files and names used by maps.
+`rail_test` how much of every rail gets used at five speeds, `lift_test` getting on and staying on every chairlift. `tools/blender/validate.py` checks the .glb files and names used by maps.
 To look at things: `tests/tools/shot.tscn` (stills), `play.tscn` (drives the real game from a command list), `film.tscn`,
 `pose_sheet.tscn`. Add `?perf` to the web address for frame times.
 
@@ -91,7 +91,9 @@ Maps are generated: edit `tools/mapgen/maps/<id>.py`, rebuild, never edit `world
 - Colours in shaders are sRGB, but `ALBEDO` read inside `light()` is linear. A light with shadows is a second, additive pass.
 - Anti-aliasing: a pixel's centre can lie outside its triangle, varyings are extrapolated there (dotted facet edges). The terrain
   shader steps back inside with `corner`.
-- In the Compatibility renderer a MultiMesh that has custom data but no colours mixes the two up: no `COLOR` in such shaders.
+- In the Compatibility renderer a MultiMesh that has custom data but no colours mixes the two up: no `COLOR` in such shaders, or give it white colours (chairs).
+- MultiMesh custom data and colours are half floats on the web: whole numbers above 2048 and metres on a long lift get rounded.
+- Moving things need the session's `tick()`, not `_process` or `TIME`: only the former stops when the game is paused.
 - Godot's `ui_accept` / `ui_cancel` have no gamepad buttons of their own; controls.gd adds A and B.
 - "Resources still in use at exit" from headless runs is harmless, test_all.sh ignores it.
 - Touch buttons must send real InputEvents (`Input.parse_input_event`), menus do not see `Input.action_press`.

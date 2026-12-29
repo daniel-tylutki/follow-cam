@@ -1,16 +1,23 @@
 class_name Lift
 extends Node3D
 ## One chairlift: stations, towers, cables and an endless loop of chairs you can sit on.
+## The session moves it with tick(), so it stands still whenever the game does. Whoever rides takes their place from
+## seat_transform(), which matches what shaders/chair.gdshader draws.
 
 const CHAIR_GAP := 28.0
 const SIDE := 3.0
 const STEP := 4.0
 const SEAT_DROP := 2.72        ## seat height below the cable
 const SPEED := 5.0
+const LOAD_AT := 8.0           ## riders wait this far up the line, just outside the station
+const LOAD_FROM := 1.5         ## where their chair is when they step up to the line
+const LOAD_HEIGHT := 4.15      ## cable above the snow there: low enough to hop on
 
 var info: Dictionary
 var length := 0.0
 var phase := 0.0
+var clock := 0.0               ## seconds this lift has been running, for the sway
+var gap := CHAIR_GAP           ## real distance between chairs, so that they fill the loop evenly
 var speed := SPEED
 var bottom := Vector3.ZERO     ## boarding point on the snow
 var top := Vector3.ZERO
@@ -18,6 +25,7 @@ var dir := Vector3.FORWARD
 var _start := Vector3.ZERO
 var _cable := PackedFloat32Array()
 var _mat := ShaderMaterial.new()
+var _taken := {}               ## numbers of the chairs that carry passengers
 
 
 func setup(data: Dictionary, field: Heightfield) -> void:
@@ -29,7 +37,7 @@ func setup(data: Dictionary, field: Heightfield) -> void:
 	length = a.distance_to(b)
 	dir = (b - a) / length
 	_start = a
-	_build_cable(p)
+	_build_cable(p, field)
 	var yaw := atan2(-dir.x, -dir.z)
 	var basis_up := Basis(Vector3.UP, yaw)
 	for i in p.size():
@@ -57,7 +65,7 @@ func setup(data: Dictionary, field: Heightfield) -> void:
 	top.y = field.height(top.x, top.z)
 
 
-func _build_cable(p: Array) -> void:
+func _build_cable(p: Array, field: Heightfield) -> void:
 	var n := int(ceil(length / STEP)) + 1
 	_cable.resize(n + 1)
 	var at := PackedFloat32Array()             # distance of every tower from the bottom
@@ -73,6 +81,13 @@ func _build_cable(p: Array) -> void:
 		var ya: float = p[k][1] + p[k][3]
 		var yb: float = p[k + 1][1] + p[k + 1][3]
 		_cable[i] = lerpf(ya, yb, t) - 4.0 * t * (1.0 - t) * span * 0.012
+		# comes down to loading height at the bottom station
+		var low := 1.0 - smoothstep(LOAD_AT + 2.0, minf(46.0, at[1] * 0.8), s)
+		if low > 0.0:
+			var c := _start + dir * s
+			var r := Vector3(-dir.z, 0, dir.x) * SIDE
+			var snow := maxf(field.height(c.x + r.x, c.z + r.z), field.height(c.x - r.x, c.z - r.z))
+			_cable[i] = lerpf(_cable[i], minf(_cable[i], snow + LOAD_HEIGHT), low)
 
 
 ## Cable height at distance s from the bottom.
@@ -82,21 +97,52 @@ func cable_y(s: float) -> float:
 	return lerpf(_cable[i], _cable[i + 1], f - i)
 
 
-## World transform of the seat of the chair at loop position s (uphill side when s < length).
-func seat_transform(s: float) -> Transform3D:
-	s = fposmod(s, length * 2.0)
+## Where chair number `chair` is on the loop: going up while below `length`, then coming down again.
+func loop_pos(chair: int) -> float:
+	return fposmod(chair * gap + phase, length * 2.0)
+
+
+## World transform of the seat of a chair, swaying with it.
+func seat_transform(chair: int) -> Transform3D:
+	var s := loop_pos(chair)
 	var up := s <= length
 	var d := s if up else length * 2.0 - s
 	var fwd := dir if up else -dir
 	var right := Vector3(-fwd.z, 0, fwd.x)
 	var pos := _start + dir * d + right * SIDE
 	pos.y = cable_y(d) - SEAT_DROP
-	return Transform3D(Basis(right, Vector3.UP, -fwd), pos)
+	var sway := sin(clock * 0.9 + chair * gap * 0.7) * 0.05
+	pos -= right * SEAT_DROP * sway
+	var up_dir := (Vector3.UP + right * sway).normalized()
+	return Transform3D(Basis(fwd.cross(up_dir).normalized(), up_dir, -fwd), pos)
 
 
-## Loop position of the next chair that will pass the bottom station.
-func next_chair() -> float:
-	return fposmod(phase, CHAIR_GAP)
+## The spot on the snow where riders wait for their chair.
+func load_point(field: Heightfield) -> Vector3:
+	var p := _start + dir * LOAD_AT + Vector3(-dir.z, 0, dir.x) * SIDE
+	p.y = field.height(p.x, p.z)
+	return p
+
+
+## Brings the next empty chair to the bottom station and returns its number. The line jumps ahead: cut the camera.
+func call_chair() -> int:
+	var best := 0
+	var wait := INF
+	for i in roundi(length * 2.0 / gap):
+		var w := fposmod(LOAD_FROM - loop_pos(i), length * 2.0)
+		if w < wait and not _taken.has(i):
+			wait = w
+			best = i
+	tick(0.0, wait)
+	return best
+
+
+## Moves the chairs on by dt seconds (and `jump` metres).
+func tick(dt: float, jump := 0.0) -> void:
+	clock += dt
+	phase = fposmod(phase + speed * dt + jump, length * 2.0)
+	_mat.set_shader_parameter("phase", phase)
+	_mat.set_shader_parameter("clock", clock)
 
 
 func _cables() -> MeshInstance3D:
@@ -146,16 +192,18 @@ func _chairs() -> void:
 	_mat.set_shader_parameter("line_length", length)
 	_mat.set_shader_parameter("side", SIDE)
 	var n := int(length * 2.0 / CHAIR_GAP)
-	var gap := length * 2.0 / n
+	gap = length * 2.0 / n
 	var chairs := PackedVector4Array()
 	var people := PackedVector4Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(info.id)
 	for i in n:
-		chairs.append(Vector4(i * gap, 0, 0, 0))
+		chairs.append(Vector4(i, 0, 0, 0))
 		if i * gap < length and rng.randf() < 0.45:
+			_taken[i] = true
 			for seat in ([-0.55, 0.55] if rng.randf() < 0.5 else [0.0]):
-				people.append(Vector4(i * gap, seat, rng.randf_range(0.1, 0.9), rng.randf_range(0.05, 0.6)))
+				people.append(Vector4(i, seat, rng.randf_range(0.1, 0.9), rng.randf_range(0.05, 0.6)))
+	_mat.set_shader_parameter("gap", gap)
 	_loop("chair", chairs)
 	_loop("sitter", people)
 
@@ -164,11 +212,13 @@ func _loop(model: String, custom: PackedVector4Array) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true                       # without these the web renderer mixes up custom data and vertex colours
 	mm.mesh = Assets.mesh(model, _mat)
 	mm.instance_count = custom.size()
 	for i in custom.size():
 		var q := custom[i]
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, -SEAT_DROP if model == "sitter" else 0.0, 0)))
+		mm.set_instance_color(i, Color.WHITE)
 		mm.set_instance_custom_data(i, Color(q.x, q.y, q.z, q.w))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
@@ -179,8 +229,3 @@ func _loop(model: String, custom: PackedVector4Array) -> void:
 	mi.custom_aabb = box.grow(5.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-
-
-func _process(dt: float) -> void:
-	phase = fposmod(phase + speed * dt, length * 2.0)
-	_mat.set_shader_parameter("phase", phase)

@@ -112,6 +112,8 @@ func tick(dt: float) -> void:
 	if player.control and player.bot == null:
 		Controls.read(player.sim.input)
 	_look_around(dt)
+	for l in world.lifts:
+		l.tick(dt)
 	Perf.begin("player")
 	player.tick(dt)
 	Perf.end("player")
@@ -142,7 +144,7 @@ func tick(dt: float) -> void:
 	ambient.tick(player.pos_now, cam.global_position, dt)
 	birds.tick(player.pos_now, player.sim.vel, world.lighting.preset_id, dt)
 	Perf.end("life")
-	_lift_ride()
+	_lift_ride(dt)
 	if allow_interact:
 		_interactions()
 	_bounds(dt)
@@ -206,7 +208,8 @@ func interact() -> void:
 	match _near:
 		"lift":
 			var l: Lift = _near_what
-			LiftMode.enter(player.sim, l, l.next_chair())
+			LiftMode.enter(player.sim, l)
+			cam.cut()
 		"ride":
 			var l: Lift = _near_what
 			place(l.top.x, l.top.z, atan2(-l.dir.x, -l.dir.z), 4.0)
@@ -216,14 +219,12 @@ func interact() -> void:
 
 
 ## Chairs hurry up while the player sits on one; nobody wants to watch a cable for four minutes.
-func _lift_ride() -> void:
+func _lift_ride(dt: float) -> void:
 	var l := player.sim.lift
-	if l == _was_lift:
-		return
-	if _was_lift != null:
+	if l != _was_lift and _was_lift != null:
 		_was_lift.speed = Lift.SPEED
 	if l != null:
-		l.speed = Lift.SPEED * 3.2
+		l.speed = move_toward(l.speed, Lift.SPEED * 3.2, dt * 6.0) if player.sim.lift_in >= 1.0 else Lift.SPEED
 	_was_lift = l
 
 
