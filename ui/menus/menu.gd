@@ -8,7 +8,7 @@ var column := VBoxContainer.new()
 var shade := TextureRect.new()
 var first: Control = null
 var closable := true
-var hint := ""
+var hint := ""                  ## line at the bottom; {accept} and the like become button names
 var _hint := UiKit.label("", 15, 600, Color(UiKit.PAPER, 0.8))
 var _scroll := ScrollContainer.new()
 var _back := UiKit.button("‹  Back", 24, func() -> void: main.back())      ## touch screens only: there is no Esc
@@ -73,7 +73,7 @@ func open() -> void:
 	first = null
 	build()
 	visible = true
-	_hint.text = hint if hint != "" else ("%s select    %s back" % [Controls.label("accept"), Controls.label("back")] if closable else "")
+	show_hint()
 	_back.visible = closable and Controls.touch != null
 	_hint.visible = not _back.visible
 	if first:
@@ -82,6 +82,11 @@ func open() -> void:
 
 func close() -> void:
 	visible = false
+
+
+## Also called when the player switches between keyboard and gamepad.
+func show_hint() -> void:
+	_hint.text = Controls.fill_in(hint if hint != "" else ("{accept} select    {back} back" if closable else ""))
 
 
 func _unhandled_input(e: InputEvent) -> void:

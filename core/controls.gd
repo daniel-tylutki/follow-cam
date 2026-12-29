@@ -30,6 +30,9 @@ const MAP := {
 	"look_right": [[], [], [[JOY_AXIS_RIGHT_X, 1.0]]],
 	"look_up": [[], [], [[JOY_AXIS_RIGHT_Y, -1.0]]],
 	"look_down": [[], [], [[JOY_AXIS_RIGHT_Y, 1.0]]],
+	"again": [[KEY_R], [JOY_BUTTON_Y], []],
+	"ui_accept": [[], [JOY_BUTTON_A], []],       # Godot's own menu actions, which come without these two buttons
+	"ui_cancel": [[], [JOY_BUTTON_B], []],
 }
 
 ## What to call an action in a hint: [keyboard, gamepad, touch]
@@ -38,6 +41,7 @@ const LABELS := {
 	"boost": ["SHIFT", "RT", "BOOST"], "press": ["Q E", "LB RB", "BUTTER"], "grab": ["J K L I", "X Y B", "GRAB"], "interact": ["F", "D-PAD ▲", "TAP"],
 	"reset": ["R", "D-PAD ▼", "RESET"], "map": ["M", "BACK", "MAP"], "pause": ["ESC", "START", "II"], "marker_set": ["T", "D-PAD ◄", ""],
 	"marker_go": ["G", "D-PAD ►", ""], "accept": ["ENTER", "A", "TAP"], "back": ["ESC", "B", "BACK"], "view": ["B", "L3", ""],
+	"again": ["R", "Y", ""], "pick": ["Arrows pick", "D-PAD picks", "Tap"],
 }
 
 static var device := Device.KEYS
@@ -76,6 +80,14 @@ static func watch(e: InputEvent) -> void:
 
 static func label(what: String) -> String:
 	return LABELS[what][device] if LABELS.has(what) else what.to_upper()
+
+
+## Puts button names into a text: "{jump} to pop" becomes "SPACE to pop" or "A to pop".
+static func fill_in(text: String) -> String:
+	var names := {}
+	for what: String in LABELS:
+		names[what] = label(what)
+	return text.format(names)
 
 
 ## Fills the rider's input for this frame.

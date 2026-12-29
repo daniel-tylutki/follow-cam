@@ -21,6 +21,8 @@ var up := Vector3.UP               ## smoothed surface normal
 var n := Vector3.UP                ## exact surface normal
 var travel := 1.0                  ## 1 riding forward, -1 riding switch
 var surface := Ground.Surface.PISTE
+var on_patch: SurfacePatch = null  ## ramp or pipe under the skis
+var on_platform: Platform = null   ## roof or deck under the skis
 var events: Array = []             ## [name, data] pairs for tricks, effects, sound and camera
 
 # --- on snow
@@ -112,6 +114,7 @@ func spawn(x: float, z: float, yaw: float, speed := 0.0) -> void:
 	ground.sample(x, z, INF)
 	pos = Vector3(x, ground.h, z)
 	n = ground.n
+	stand()
 	up = n
 	fwd = tangent(Vector3(-sin(yaw), 0, -cos(yaw)), n)
 	travel = 1.0
@@ -131,6 +134,13 @@ func spawn(x: float, z: float, yaw: float, speed := 0.0) -> void:
 	_near.clear()
 	set_mode(Mode.GROUND)
 	events.clear()
+
+
+## Remembers what ground.sample() just found under the skis: the next rider's question overwrites it.
+func stand() -> void:
+	on_patch = ground.patch
+	on_platform = ground.platform
+	surface = ground.surface_at(pos.x, pos.z)
 
 
 func set_mode(m: Mode) -> void:

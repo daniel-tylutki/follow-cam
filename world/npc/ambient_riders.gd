@@ -14,7 +14,10 @@ var _rng := RandomNumberGenerator.new()
 func setup(ground: Ground, runs: Array) -> void:
 	name = "AmbientRiders"
 	_ground = ground
-	_runs = runs
+	_runs = runs.duplicate()
+	for f: Dictionary in ground.map.info.features:
+		if str(f.t).contains("pipe"):
+			_runs.append({"pts": Bot.pipe_path(SurfacePatch.from_json(f)), "width": 0.0, "style": 0.8})
 	_rng.randomize()
 
 
@@ -59,5 +62,6 @@ func _recycle(rider: Vector3) -> void:
 	add_child(n)
 	n.setup(_ground, _rng.randf() < 0.45, _rng.randi() % Outfits.LIST.size(), _rng.randi() % 3)
 	n.bot.side_offset = _rng.randf_range(-0.32, 0.32) * float(pick[0].width)
-	n.ride(pick[0].pts, _rng.randf_range(9.0, 16.0), _rng.randf_range(0.0, 0.5), pick[1], _rng.randi())
+	n.bot.pipes = true
+	n.ride(pick[0].pts, _rng.randf_range(9.0, 16.0), pick[0].get("style", _rng.randf_range(0.0, 0.5)), pick[1], _rng.randi())
 	_riders.append(n)

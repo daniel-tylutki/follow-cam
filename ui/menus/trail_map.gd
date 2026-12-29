@@ -18,7 +18,7 @@ func _init() -> void:
 
 
 func build() -> void:
-	hint = "Arrows pick a place    %s go there    %s close" % [Controls.label("accept"), Controls.label("back")]
+	hint = "{pick} a place    {accept} go there    {back} close"
 	var info := main.session.world.map.info
 	column.alignment = BoxContainer.ALIGNMENT_BEGIN
 	column.add_child(UiKit.label(info.title, 44, 900, UiKit.PAPER, true))

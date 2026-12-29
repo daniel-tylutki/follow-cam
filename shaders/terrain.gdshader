@@ -27,6 +27,7 @@ uniform float sparkle = 1.0;
 
 varying vec3 wpos;
 varying float grid_step;
+varying vec3 corner; // the three corners of a facet carry x, y and z, so this is where in its facet a pixel is
 
 float h_at(ivec2 p) {
 	float lap = 0.0;
@@ -58,6 +59,8 @@ void vertex() {
 	NORMAL = normalize(vec3(h_at(p - ivec2(st, 0)) - h_at(p + ivec2(st, 0)), d, h_at(p - ivec2(0, st)) - h_at(p + ivec2(0, st))));
 	wpos = VERTEX;
 	grid_step = s;
+	int c = (((p.x + p.y) / st) % 3 + 3) % 3;
+	corner = vec3(ivec3(equal(ivec3(c), ivec3(0, 1, 2))));
 }
 
 vec2 to_uv(vec2 xz) {
@@ -73,8 +76,13 @@ void fragment() {
 	vec3 fv = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	fv *= dot(fv, VIEW) < 0.0 ? -1.0 : 1.0;
 	vec3 fw = normalize((INV_VIEW_MATRIX * vec4(fv, 0.0)).xyz);
-	// identify the triangle so colour decisions are constant per facet
+	// identify the triangle so colour decisions are constant per facet. A pixel on an anti-aliased edge can have its
+	// centre outside the facet it is shaded for: step back inside, or it takes the neighbour's colour
 	vec2 g = (wpos.xz - origin) / grid_step;
+	vec3 cx = dFdx(corner);
+	vec3 cy = dFdy(corner);
+	vec3 back = max(0.02 - corner, 0.0) / max(cx * cx + cy * cy, 1e-9);
+	g += dFdx(g) * dot(back, cx) + dFdy(g) * dot(back, cy);
 	vec2 ci = floor(g);
 	vec2 f = g - ci;
 	bool lower = f.x > f.y;

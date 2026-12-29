@@ -16,7 +16,6 @@ static func step(s: RiderSim, dt: float) -> void:
 		else:
 			s.vel = Vector3.ZERO
 			return
-	s.surface = g.surface_at(s.pos.x, s.pos.z)
 	var ice := s.surface == Ground.Surface.ICE
 	var powder := s.surface == Ground.Surface.POWDER
 
@@ -133,6 +132,7 @@ static func step(s: RiderSim, dt: float) -> void:
 	s.pos -= n2 * gap
 	g.sample(s.pos.x, s.pos.z, s.pos.y)
 	s.pos.y = g.h
+	s.stand()
 	n2 = g.n
 	var tangential := s.vel - n2 * s.vel.dot(n2)
 	var tv := tangential.length()
@@ -227,7 +227,7 @@ static func launch(s: RiderSim, perfect: bool, late: float) -> void:
 	var dir := (s.up * 0.55 + Vector3.UP * 0.45).normalized() if s.up.y > 0.5 else s.up
 	if s.mode == RiderSim.Mode.GROUND:
 		var pressed := s.press
-		s.takeoff_patch = s.ground.patch
+		s.takeoff_patch = s.on_patch
 		s.take_off(true)
 		s.from_rail = false
 		s.spin_vel = s.input.steer * Tuning.SPIN_RATE * 0.75
@@ -238,6 +238,7 @@ static func launch(s: RiderSim, perfect: bool, late: float) -> void:
 	pop *= 1.0 - 0.5 * smoothstep(3.0, 13.0, _rise(s))   # a steep lip already does most of the work
 	s.vel += dir * pop
 	_soften_rise(s)
+	_fit_to_rail(s)
 	if s.pitch_after_jump and absf(s.input.pitch) > 0.4:
 		s.pitch_armed = true
 		s.flip_vel = -s.input.pitch * Tuning.FLIP_RATE * 0.8
@@ -260,6 +261,31 @@ static func _leave(s: RiderSim) -> void:
 	s.emit("leave", {"speed": s.takeoff_speed})
 
 
+## A pop right in front of a rail turns into a hop onto its first metres, a little sideways if need be. At park speed a
+## full one would sail over the whole thing. Steep lips are left alone, they are for flying.
+static func _fit_to_rail(s: RiderSim) -> void:
+	var v := Vector2(s.vel.x, s.vel.z).length()
+	var p := s.takeoff_patch
+	if not s.assist or v < 4.0 or p != null and p.kind == SurfacePatch.Kind.KICKER and p.rise * p.power / p.length > 0.25:
+		return
+	var way := Vector3(s.vel.x / v, 0, s.vel.z / v)
+	var right := way.cross(Vector3.UP)
+	for r: RailPath in s.ground.rails_near(s.pos.x + way.x * 7.0, s.pos.z + way.z * 7.0):
+		var first := r.pts[0].distance_squared_to(s.pos) < r.pts[-1].distance_squared_to(s.pos)
+		var start := (r.pts[0] if first else r.pts[-1]) - s.pos
+		var ahead := start.dot(way)
+		if ahead < -1.0 or ahead > 9.0 or absf(start.dot(right)) > Tuning.RAIL_MAGNET + r.half:
+			continue
+		var onto := minf(r.length * 0.3, 4.0)
+		r.at(onto if first else r.length - onto)
+		if absf(r.dir.dot(way)) < 0.8:
+			continue
+		var t := maxf((ahead + onto) / v, 0.1)
+		s.vel.y = minf(s.vel.y, (r.point.y + 0.1 - s.pos.y) / t + 0.5 * Tuning.GRAVITY_AIR * t)
+		s.vel += right * clampf((r.point - s.pos).dot(right) / t, -Tuning.RAIL_HOP, Tuning.RAIL_HOP)
+		return
+
+
 ## Speed away from the general slope of the hill (not of the kicker).
 static func _rise(s: RiderSim) -> float:
 	var fall := 0.0
@@ -272,6 +298,14 @@ static func _rise(s: RiderSim) -> float:
 
 ## Keeps huge launches huge, but not absurd.
 static func _soften_rise(s: RiderSim) -> void:
-	var over := _rise(s) - Tuning.RISE_SOFT
-	if over > 0.0 and (s.takeoff_patch == null or s.takeoff_patch.kind != SurfacePatch.Kind.PIPE):
-		s.vel.y -= over * 0.5
+	var cap := Tuning.RISE_SOFT
+	var cut := 0.5
+	var p := s.takeoff_patch
+	if p != null and p.kind == SurfacePatch.Kind.PIPE:
+		# off a wall all of the speed turns into height, and behind the end of the pipe there is only flat snow
+		var left := p.length - (s.pos.x - p.pos.x) * p.dx - (s.pos.z - p.pos.z) * p.dz
+		cap *= lerpf(0.62, 1.0, smoothstep(6.0, 28.0, left))
+		cut = 0.65
+	var over := _rise(s) - cap
+	if over > 0.0:
+		s.vel.y -= over * cut

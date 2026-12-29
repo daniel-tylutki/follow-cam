@@ -117,7 +117,7 @@ def place(L, r):
     # --- woods: drops, logs, lanterns
     for s, lat, k in [(330, 0, "kicker_s"), (760, 2, "kicker_s"), (1220, -2, "kicker_s")]:
         L.on_run(woods, s, k, lat, look="natural")
-    for s, lat, k in [(250, 3, "log"), (560, -3, "log_long"), (880, 3, "log"), (1090, -2, "log_long"), (1390, 0, "log")]:
+    for s, lat, k in [(250, 3, "log"), (560, -3, "log_long"), (880, 3, "log"), (1000, -2, "log_long"), (1390, 0, "log")]:
         L.rail_on(woods, s, k, lat)
     for i, s in enumerate(range(90, 1640, 64)):
         p, d = woods.frame(s, 9.5 if i % 2 else -9.5)
@@ -210,8 +210,8 @@ def gameplay(L, r):
     L.mission("s_snake", "race", "Snake Bite", "Stay high on the banks.", L.start(snake, 60), gates=L.gates(snake, 170, 1470, 14, 0, 8), medals=[70, 80, 96])
     L.mission("s_prime", "score", "Prime Time", "One lap of the jump line, everyone's watching.", L.start(prime, 60), goal=dict(z=1300), time=90, medals=[50000, 26000, 10000])
     L.mission("s_ring", "trick", "Main Event", "Spin 540 or more over the Big Dipper and ride it out.", L.start(prime, 640), goal=dict(z=1080), spot=L.at(prime, 736), tasks=[dict(do="spin", min=540), dict(do="land", grade=2)], medals=[1, 3, 6])
-    L.mission("s_pipe", "score", "Double Pipe", "Two pipes, one take. Pick your walls.", dict(x=262.0, z=1404.0, yaw=float(np.pi)), goal=dict(z=1598), time=60, medals=[18000, 9000, 3500])
-    L.mission("s_jib", "grind", "Ticket To Slide", "Grind anything that isn't snow.", L.start(jib, 10), goal=dict(z=1790), time=70, medals=[75, 48, 20])
+    L.mission("s_pipe", "score", "Double Pipe", "Two pipes, one take. Pick your walls.", dict(x=262.0, z=1404.0, yaw=float(np.pi)), goal=dict(z=1598), time=60, medals=[42000, 20000, 6000])
+    L.mission("s_jib", "grind", "Ticket To Slide", "Grind anything that isn't snow.", L.start(jib, 10), goal=dict(z=1790), time=70, medals=[62, 42, 20])
     L.mission("s_bus", "trick", "Bus Pass", "Clear the bus, then the containers.", L.start(jib, 6), goal=dict(z=1640), spot=L.at(jib, 70, -9), tasks=[dict(do="gap", count=2)], medals=[1, 3, 6])
     L.mission("s_woods", "collect", "Fireflies", "Every film can between the lanterns.", L.start(woods, 40), path=L.path(woods, 130, 1560, 105), time=170, medals=[92, 108, 136])
     L.mission("s_follow", "follow", "Juno After Dark", "Keep the pro in frame all the way to the plaza.", L.start(mile, 20), path=L.path(mile, 34, 1800, 12), speed=21, medals=[90, 78, 60])

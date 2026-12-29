@@ -114,7 +114,7 @@ func _on_event(event: String, d: Dictionary) -> void:
 	match event:
 		"land":
 			var k: float = clampf(d.impact / 11.0, 0.15, 1.3)
-			if d.air > 0.18 and s.ground.platform == null:
+			if d.air > 0.18 and s.on_platform == null:
 				snow.burst(d.pos + s.n * 0.05, s.n, s.vel * 0.6, 2.2 + 4.2 * k, int(10 + 46 * k))
 			if d.grade == AirMode.Grade.PERFECT and d.air > 0.7:
 				snow.burst(d.pos + s.n * 0.1, s.n, s.vel * 0.75, 6.0, 20, Color(1.0, 0.80, 0.38))

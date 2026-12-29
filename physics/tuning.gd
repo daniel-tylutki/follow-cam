@@ -38,6 +38,8 @@ const TREE_BAIL := 8.0             ## head-on speed into a tree that bails
 const RAIL_CATCH := 0.95           ## how far to the side a rail still catches the rider
 const RAIL_MAGNET := 1.7           ## how far out the air assist starts pulling toward it
 const RAIL_POP := 4.9
+const RAIL_HOP := 7.0              ## fastest sideways hop from a pop beside a rail
+const RAIL_PRESS := 22.0           ## how hard the air assist pushes down (m/s2) to make a flight end on the rail below
 
 # --- boost ("stoke") -------------------------------------------------------------------------------------------
 const BOOST_ACCEL := 7.5

@@ -150,7 +150,7 @@ def place(L, r):
     L.prop("arch_rock", p[0], p[1], yaw=heading(d), scale=1.9, dy=-1.2, clear=16)
     # --- the wreck: a snow ramp leads onto the spine
     d = np.array([-0.06, 1.0]); d /= np.hypot(*d)
-    c.pad(WRECK[0], WRECK[1], d, -24, 20, 3.4, 10.0)
+    c.pad(WRECK[0], WRECK[1], d, -30, 20, 3.4, 10.0)
     L.rail("wreck", WRECK[0], WRECK[1], d, ramp=False, pad=False)
     L.rails[-1]["k"] = k = (L.y(*(np.array(WRECK) + d * 13.4)) - L.y(*WRECK)) / 13.4
     for i, q in enumerate(L.rails[-1]["p"]):
@@ -161,8 +161,8 @@ def place(L, r):
     q = np.array(WRECK) + d * 8.5 + np.array([-d[1], d[0]]) * -4.4
     L.block(q[0], q[1], 0.8, 1.6)
     L.clear(WRECK[0], WRECK[1] + 7, 18)
-    q = np.array(WRECK) - d * (11.0 + 5.5)
-    L.shape("kicker_m", q[0], q[1], d, look="natural", deck=False, margin=5.0)
+    q = np.array(WRECK) - d * (18.0 + 1.0)
+    L.shape("drift", q[0], q[1], d, look="natural", deck=False, margin=5.0)
     L.prop("wreck_tail", WRECK[0] - 13, WRECK[1] - 10, yaw=-50, clear=5)
     for x, z in [(-9, 16), (11, 20), (7, -15), (-15, 3)]:
         L.prop("crate", WRECK[0] + x, WRECK[1] + z, yaw=x * 9)
@@ -235,7 +235,7 @@ def gameplay(L, r):
     L.mission("f_needle", "trick", "Eye Of The Needle", "Drop the choke in the couloir and ride it out.", L.start(needle, 420), goal=dict(z=1150), spot=L.at(needle, needle.s_at_z(726)), tasks=[dict(do="gap", count=1, name="the Needle's Eye"), dict(do="land", grade=2)], medals=[1, 2, 5])
     L.mission("f_throat", "collect", "Swallowed", "Film cans, all the way through the ice cave.", L.start(throat, 20), path=L.path(throat, 90, throat.length - 20, 42), time=60, medals=[28, 34, 44])
     L.mission("f_wreck", "trick", "Air Mail", "Grind the spine of the old mail plane.", L.start(moraine, 270), goal=dict(z=1900), spot=dict(x=q(moraine, 0)[0], z=0, dx=d[0], dz=d[1]), tasks=[dict(do="grind", min=9)], medals=[1, 3, 6])
-    L.missions[-1]["spot"].update(x=float(WRECK[0] - d[0] * 18), z=float(WRECK[1] - d[1] * 18))
+    L.missions[-1]["spot"].update(x=float(WRECK[0] - d[0] * 20), z=float(WRECK[1] - d[1] * 20))
     L.mission("f_lips", "score", "Wind Lips", "Style your way down the moraine.", L.start(moraine, 40), goal=dict(z=2500), time=85, medals=[42000, 22000, 8000])
     L.mission("f_lost", "collect", "Lost Expedition", "Their film is still up here. All of it.", L.start(trees, 20), path=L.path(trees, 90, 1010, 76), time=100, medals=[52, 62, 80])
     L.mission("f_follow", "follow", "Juno's Secret Line", "Keep up through the couloir and over the moraine.", L.start(needle, 300), path=L.path(needle, 312, needle.length - 10, 12) + L.path(moraine, 20, 1500, 12), speed=21, medals=[88, 76, 58])

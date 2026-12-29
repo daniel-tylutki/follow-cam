@@ -39,6 +39,9 @@ func _ready() -> void:
 	_blink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_blink)
 	_ui.add_child(_loading)
+	Input.joy_connection_changed.connect(func(_id: int, connected: bool) -> void:
+		if not connected and Controls.device == Controls.Device.PAD and state == State.RIDE:
+			pause())
 	get_viewport().size_changed.connect(func() -> void:
 		if session:
 			Quality.resize.call_deferred(get_viewport()))      # once the new size has arrived everywhere
@@ -347,7 +350,10 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	var before := Controls.device
 	Controls.watch(e)
+	if Controls.device != before and not _stack.is_empty():
+		_menus[_stack[-1]].show_hint()
 
 
 ## Saves the current frame without the HUD: a download in the browser, a file on desktop.

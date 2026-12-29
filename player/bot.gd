@@ -10,8 +10,10 @@ var target_speed := 24.0
 var side_offset := 0.0
 var rails := 0.0               ## 0..1 how keen it is to jump onto rails and logs
 var butter := false            ## presses into a butter now and then (tests)
+var pipes := false             ## works the walls of a half pipe instead of rolling down the middle
 var done := false
 var _press_t := 0.0
+var _wall := 1.0               ## the pipe wall it is heading for: 1 right, -1 left
 var _plan_spin := 0.0
 var _plan_flip := 0.0
 var _plan_grab := 0
@@ -58,7 +60,11 @@ func think(dt: float) -> void:
 		done = true
 	match sim.mode:
 		RiderSim.Mode.GROUND:
-			_ride(inp, here)
+			if pipes and sim.on_patch != null and sim.on_patch.kind == SurfacePatch.Kind.PIPE:
+				_ride_pipe(inp, sim.on_patch)
+			else:
+				_ride(inp, here)
+			_planned = false
 		RiderSim.Mode.AIR:
 			_fly(inp)
 		RiderSim.Mode.GRIND:
@@ -86,7 +92,6 @@ func _aim(here: Vector2, ahead: float) -> Vector2:
 
 
 func _ride(inp: RiderInput, here: Vector2) -> void:
-	_planned = false
 	var v := sim.speed()
 	if rails > 0.0 and v > 6.0 and _hunt(inp, here, v):
 		return
@@ -122,6 +127,36 @@ func _ride(inp: RiderInput, here: Vector2) -> void:
 			inp.jump = drop2 < 0.3 and sim.charge < 1.0 or drop2 < 0.3 and drop1 > 0.5
 		elif drop1 > 0.8 and now < sim.pos.y + 0.5:
 			inp.jump = true
+
+
+## Across the flat, straight up the wall, pop at the lip, then the other wall.
+func _ride_pipe(inp: RiderInput, p: SurfacePatch) -> void:
+	var down := Vector3(p.dx, 0, p.dz)
+	var right := Vector3(-p.dz, 0, p.dx)
+	var v := sim.speed()
+	var across := (sim.pos - p.pos).dot(right)
+	if _planned:                                                    # just came down from an air
+		_wall = -signf(across)
+	var out := sim.vel.dot(right) * _wall
+	if across * _wall > p.flat + 1.2 and out + maxf(sim.vel.y, 0.0) > 2.0:
+		inp.jump = across * _wall < p.half - 0.25
+		if across * _wall > p.flat + 2.0 and sim.vel.y < 0.5:       # not enough speed to reach the lip
+			_wall = -_wall
+		return
+	var way := RiderSim.tangent(down + right * _wall * 2.4, sim.n)
+	var head := RiderSim.tangent(sim.vel if v > 2.0 else sim.heading(), sim.n)
+	var a := -head.signed_angle_to(way, sim.n)
+	inp.steer = clampf(a * 2.6, -1.0, 1.0)
+	if absf(a) < 0.5:
+		inp.pitch = 1.0 if v < target_speed else 0.0
+
+
+## Straight down a pipe and out at the end, for riding it with `pipes`.
+static func pipe_path(p: SurfacePatch) -> Array:
+	var pts: Array = []
+	for u: float in [-14.0, 8.0, p.length * 0.25, p.length * 0.5, p.length * 0.75, p.length + 10.0, p.length + 45.0]:
+		pts.append([p.pos.x + p.dx * u, p.pos.z + p.dz * u])
+	return pts
 
 
 ## Lines up with the next rail and pops onto it. Returns true while it is busy doing so.

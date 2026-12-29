@@ -20,6 +20,7 @@ var zones := Zones.new()
 var reels := Reels.new()
 var beacons := Beacons.new()
 var ambient := AmbientRiders.new()
+var birds := Birds.new()
 var waypoint := Vector3.INF           ## the player's own map marker
 var allow_interact := true
 var map_id := ""
@@ -37,7 +38,7 @@ func load_map(id: String, conditions: String, tick := Callable()) -> void:
 	name = "Session"
 	add_child(world)
 	await world.build(id, conditions, tick)
-	for n: Node in [spray, wind, marker, juice, reels, beacons, ambient]:
+	for n: Node in [spray, wind, marker, juice, reels, beacons, ambient, birds]:
 		add_child(n)
 	add_child(player)
 	player.setup(world.ground, spray, world.trail_material, Save.data.gear.board)
@@ -50,6 +51,7 @@ func load_map(id: String, conditions: String, tick := Callable()) -> void:
 	reels.setup(id, world.map.info.reels, world.ground)
 	beacons.setup(world.map.info.missions, world.ground)
 	ambient.setup(world.ground, world.map.info.runs)
+	birds.setup(world.height)
 	world.light_effects(spray, marker)
 	apply_gear()
 	apply_settings()
@@ -138,6 +140,7 @@ func tick(dt: float) -> void:
 	zones.tick(player.pos_now, dt)
 	beacons.tick(dt)
 	ambient.tick(player.pos_now, cam.global_position, dt)
+	birds.tick(player.pos_now, player.sim.vel, world.lighting.preset_id, dt)
 	Perf.end("life")
 	_lift_ride()
 	if allow_interact:

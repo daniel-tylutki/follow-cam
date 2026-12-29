@@ -36,6 +36,7 @@ static func recover(s: RiderSim) -> void:
 	var g := s.ground
 	g.sample(s.pos.x, s.pos.z, s.pos.y + 0.5)
 	s.pos.y = g.h
+	s.stand()
 	s.n = g.n
 	s.up = g.n
 	var down := RiderSim.tangent(Vector3(g.n.x, 0, g.n.z + 0.05), g.n)

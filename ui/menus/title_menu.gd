@@ -20,7 +20,7 @@ func build() -> void:
 	item("Options", func() -> void: main.go("options"))
 	if not OS.has_feature("web"):
 		item("Quit", func() -> void: get_tree().quit())
-	hint = ("%s select    " % Controls.label("accept") if Controls.touch == null else "") + "★ %d collected" % Save.stars()
+	hint = ("{accept} select    " if Controls.touch == null else "") + "★ %d collected" % Save.stars()
 
 
 class Logo extends Control:

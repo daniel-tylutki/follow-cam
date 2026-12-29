@@ -141,7 +141,7 @@ func _follow(dt: float, s: RiderSim, p: Vector3, v: Vector3, speed: float) -> vo
 	# the friend carves too
 	target += right * sin(_t * 3.6) * 0.16 * smoothstep(9.0, 20.0, speed)
 	# --- inside a pipe the friend stays near the flat bottom and looks up at the walls
-	var patch := s.ground.patch if s.mode == RiderSim.Mode.GROUND else s.takeoff_patch
+	var patch := s.on_patch if s.mode == RiderSim.Mode.GROUND else s.takeoff_patch
 	var in_pipe := patch != null and patch.kind == SurfacePatch.Kind.PIPE and s.mode != RiderSim.Mode.GRIND
 	_pipe = move_toward(_pipe, 1.0 if in_pipe else 0.0, dt * 1.6)
 	if _pipe > 0.0 and patch != null and patch.kind == SurfacePatch.Kind.PIPE:

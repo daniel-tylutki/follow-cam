@@ -131,8 +131,9 @@ func _place(dt: float) -> void:
 	var soft := 1.0 - exp(-(32.0 if sim.mode_time > 0.22 else 17.0) * dt)
 	basis_now = target if dt == 0.0 else basis_now.slerp(target, soft).orthonormalized()
 	var want := 0.0
-	if sim.mode == RiderSim.Mode.GROUND and ground.platform == null:
-		want = ground.field.facet(pos_now.x, pos_now.z) - ground.field.height(pos_now.x, pos_now.z)
+	if sim.mode == RiderSim.Mode.GROUND:
+		var from := pos_now.y + 0.5
+		want = ground.drawn_height(pos_now.x, pos_now.z, from) - ground.height(pos_now.x, pos_now.z, from)
 	_drop = lerpf(_drop, clampf(want, -0.12, 0.12), 1.0 - exp(-20.0 * dt))
 	rig.global_transform = Transform3D(basis_now, pos_now + Vector3.UP * (_drop + 0.015))
 

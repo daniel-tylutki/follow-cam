@@ -39,6 +39,7 @@ class Layout:
         self.zones, self.missions, self.reels, self.gaps, self.spawns = [], [], [], [], []
         self.blocks = []
         self.trees, self.rocks = [], []
+        self.run_outs = []                            # (x, z, radius) without trees and rocks
         self.rng = np.random.default_rng(canvas.seed)
 
     # ---- helpers ----------------------------------------------------------------------------------------
@@ -66,6 +67,8 @@ class Layout:
             self.c.hump(x, z, d, s["L"], s["gap"], s["land"], s["deck"], s["W"] * 0.5 + 1.0)
         f = dict(t=name, x=float(x), y=y0, z=float(z), dx=float(d[0]), dz=float(d[1]), k=k, look=look)
         self.features.append(f)
+        if s["kind"] == "pipe":                       # the last air comes down behind the end
+            self.run_outs += [(x + d[0] * (s["L"] + u), z + d[1] * (s["L"] + u), max(hw + 2.0, 22.0)) for u in range(0, 56, 8)]
         return f
 
     def on_run(self, run, s, name, lateral=0.0, turn=0.0, **kw):
@@ -230,7 +233,7 @@ class Layout:
         t[(rng.random(x.size) < amber) & (y < snowline - 120)] = 5  # larch, the warm accent colour
         s = rng.uniform(0.78, 1.28, x.size) * lerp(1.0, 0.72, hi)
         yaw = rng.uniform(0, 2 * np.pi, x.size)
-        self.trees = np.stack([x, y - 0.12, z, s, yaw, t.astype(float)], 1)
+        self.trees = self._open(np.stack([x, y - 0.12, z, s, yaw, t.astype(float)], 1))
 
     def scatter_rocks(self, spacing=11.0, base=0.012, rocky=0.42, spires=0.12):
         c, rng = self.c, self.rng
@@ -255,7 +258,14 @@ class Layout:
         t = rng.choice([0, 1, 2], x.size, p=[0.4, 0.27, 0.33])
         t[(rng.random(x.size) < spires) & (c.sample(x, z, rk) > 0.4)] = 3
         s = rng.uniform(0.7, 1.5, x.size)
-        self.rocks = np.stack([x, c.sample(x, z) - 0.25 * s, z, s, rng.uniform(0, 6.283, x.size), t.astype(float)], 1)
+        self.rocks = self._open(np.stack([x, c.sample(x, z) - 0.25 * s, z, s, rng.uniform(0, 6.283, x.size), t.astype(float)], 1))
+
+    def _open(self, items):
+        """Takes out what stands in a run-out. Done last, so everything else on the map stays where it was."""
+        free = np.ones(len(items), bool)
+        for x, z, r in self.run_outs:
+            free &= (items[:, 0] - x) ** 2 + (items[:, 2] - z) ** 2 > r * r
+        return items[free]
 
     # ---- export -----------------------------------------------------------------------------------------
     def shade_forest(self):

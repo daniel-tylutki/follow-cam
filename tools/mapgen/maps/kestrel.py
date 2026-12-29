@@ -214,7 +214,7 @@ def gameplay(L, r):
     L.mission("k_slope", "score", "Slopestyle Open", "One lap of The Yard. Make it count.", L.start(yard, 70), goal=dict(z=3330), time=95, medals=[45000, 24000, 9000])
     L.mission("k_reel", "trick", "Highlight Reel", "Four clips from The Yard. Any order, bails are fine.", L.start(yard, 70), goal=dict(z=3330), forgiving=True,
               tasks=[dict(do="grab", min=0.5), dict(do="spin", min=360), dict(do="grind", min=6), dict(do="flip", min=1)], medals=[1, 2, 4])
-    L.mission("k_pipe", "score", "Superpipe Session", "Score as much as you can before the pipe runs out.", dict(x=238.0, z=2456.0, yaw=float(np.pi)), goal=dict(z=2640), time=45, medals=[20000, 9000, 3000])
+    L.mission("k_pipe", "score", "Superpipe Session", "Score as much as you can before the pipe runs out.", dict(x=238.0, z=2456.0, yaw=float(np.pi)), goal=dict(z=2640), time=45, medals=[42000, 20000, 6000])
     L.mission("k_cliff", "trick", "Widow Maker", "Drop the big cliff in Shatter Chutes and ride it out.", L.start(ch, ch.s_at_z(1140)), goal=dict(z=1700), spot=L.at(ch, ch.s_at_z(1268)), tasks=[dict(do="drop", min=14), dict(do="land", grade=2)], medals=[1, 2, 4])
     L.mission("k_woods", "collect", "Lost Footage", "Grab every film can in Whisperwood.", L.start(w, 90), path=L.path(w, 190, 2300, 150), time=230, medals=[140, 162, 200])
     L.mission("k_timber", "grind", "Timber!", "Grind the fallen logs of Whisperwood.", L.start(w, 400), goal=dict(z=3400), time=150, medals=[70, 45, 20])

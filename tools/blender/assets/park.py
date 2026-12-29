@@ -191,6 +191,8 @@ for _s in fd.KICKERS:
     ASSETS[_s + "_park"] = kicker(_s, True)
     ASSETS[_s + "_neon"] = kicker(_s, True, True)
     ASSETS[_s + "_natural"] = kicker(_s, False)
+for _s in fd.RAMPS:
+    ASSETS[_s + "_natural"] = kicker(_s, False)
 for _s in fd.ROLLERS:
     ASSETS[_s + "_park"] = roller(_s, True)
     ASSETS[_s + "_neon"] = roller(_s, True, True)

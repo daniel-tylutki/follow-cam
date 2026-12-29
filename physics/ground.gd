@@ -14,7 +14,7 @@ var field: Heightfield
 var map: MapData
 var half_width := 1000.0
 
-## Results of sample().
+## Results of sample(). Everybody on the mountain shares this object, so read them right after asking.
 var h := 0.0
 var n := Vector3.UP
 var patch: SurfacePatch = null
@@ -205,7 +205,16 @@ func sample(x: float, z: float, y_ref: float) -> void:
 
 ## Height only; cheaper, for predictions, cameras and particles.
 func height(x: float, z: float, y_ref := INF) -> float:
-	var y := field.height(x, z)
+	return _top(x, z, y_ref, field.height(x, z))
+
+
+## Height of what is actually drawn at (x, z).
+func drawn_height(x: float, z: float, y_ref := INF) -> float:
+	return _top(x, z, y_ref, field.facet(x, z))
+
+
+## Puts ramps and roofs on top of the bare terrain height `y`.
+func _top(x: float, z: float, y_ref: float, y: float) -> float:
 	var k := floori(x / CELL) * KEY + floori(z / CELL)
 	var list = _patches.get(k)
 	if list != null:
@@ -220,11 +229,7 @@ func height(x: float, z: float, y_ref := INF) -> float:
 	return y
 
 
-## Height of what is actually drawn at (x, z).
-func drawn_height(x: float, z: float, y_ref := INF) -> float:
-	return height(x, z, y_ref) - field.height(x, z) + field.facet(x, z) if platform == null else height(x, z, y_ref)
-
-
+## Kind of snow at (x, z), which must be the spot sample() was just called for.
 func surface_at(x: float, z: float) -> Surface:
 	if platform != null:
 		return Surface.ROOF if platform.snow else Surface.METAL

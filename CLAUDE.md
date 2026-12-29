@@ -9,32 +9,49 @@ the endless mode is "One Take", collectibles are film cans.
     # play the web build (any static server works, no special headers): http://localhost:8060
     python -m http.server 8060 --directory build/web
 
+Everything else below is for Git Bash in the project folder, with these set:
+
+    export GODOT="C:/Users/danie/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe"
+    BLENDER="C:/Program Files/Blender Foundation/Blender 5.3/blender.exe"
+    BPY="C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"      # Blender's own Python, it has numpy
+
     # release export (preset "Web", threads off, custom page ui/web/shell.html)
-    "C:/Users/danie/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --headless --path . --export-release "Web" build/web/index.html
+    "$GODOT" --headless --path . --export-release "Web" build/web/index.html
 
-    # checks; run --import first after adding a class_name script, .glb, image or sound
-    "C:/Users/danie/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --headless --path . --import
-    "C:/Users/danie/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --headless --path . res://tests/check_all.tscn                       # loads every resource
-    "C:/Users/danie/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --headless --fixed-fps 60 --path . res://tests/trick_test.tscn       # trick recognition and scoring
-    "C:/Users/danie/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --headless --fixed-fps 60 --path . res://tests/ride_test.tscn -- map=kestrel style=1 board=0
-    "C:/Users/danie/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --headless --fixed-fps 60 --path . res://tests/mission_test.tscn -- map=fang only=f_needle,f_wreck style=1
-    python tools/blender/validate.py                                              # every .glb, and names used by maps
+    # needed after adding or rebuilding a class_name script, .glb, image or sound, or you look at the old one
+    "$GODOT" --headless --path . --import
 
-    # models (all, or by module/asset name), maps (numpy, so use Blender's Python), menu postcards
-    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python tools/blender/build_assets.py -- [names]
-    "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" tools/mapgen/build_maps.py [kestrel starlight fang onetake]
-    GODOT="C:/Users/danie/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" tools/build/postcards.sh
+    # every check (about 80 s), one line each, details in build/test/. JOBS=6 changes how many at once, a pattern picks some
+    tools/build/test_all.sh
+    tools/build/test_all.sh "rails|pipes"
+    # one scene on its own; the options are at the top of each script
+    "$GODOT" --headless --fixed-fps 60 --path . res://tests/mission_test.tscn -- map=fang only=f_needle,f_wreck style=1
 
-`FC_FINAL=1` before build_maps.py compresses harder (use it for releases). Sounds are synthesised by `tools/audio/build_audio.py tools/audio/dsp.py tools/audio/music.py tools/audio/sfx.py`.
+    # drives the exported game in headless Chrome or Edge: keys, touch, a pretend gamepad, frame rates, pictures (Node 22+)
+    node tools/build/web_drive.mjs "do=ready;tap Enter;wait 1;tap Enter;wait 1;ready;down KeyW;fps 5;shot ride"
+
+    # what the scripts make: models, mountains (FC_FINAL=1 in front compresses harder, for releases), sounds, map card pictures
+    "$BLENDER" --background --factory-startup --python tools/blender/build_assets.py -- [module or asset names]
+    "$BPY" tools/mapgen/build_maps.py [kestrel starlight fang onetake]
+    "$BPY" tools/audio/build_audio.py [names]
+    tools/build/postcards.sh
+
+Tests (`tests/`): `check_all` loads every resource, `trick_test` recognition and scoring, `ride_test` the autopilot down every
+run, `mission_test` every mission through the real game flow, `one_take_test` the endless mode, `pipe_test` airs in the half pipes,
+`rail_test` how much of every rail gets used at five speeds. `tools/blender/validate.py` checks the .glb files and names used by maps.
+To look at things: `tests/tools/shot.tscn` (stills), `play.tscn` (drives the real game from a command list), `film.tscn`,
+`pose_sheet.tscn`. Add `?perf` to the web address for frame times.
+
 Always judge the RELEASE export: debug web builds run at half speed, and release strips `assert()` with everything inside it.
-Tools for looking at things: `tests/tools/shot.tscn` (stills), `play.tscn` (drives the real game from a command list),
-`film.tscn`, `pose_sheet.tscn`. Add `?perf` to the web address for frame times.
+Models, maps and sounds are in the repository although scripts make them; `build/` is not.
 
 ## Controls (core/controls.gd registers them in code; also gamepad and touch)
 
 A/D steer, spin in the air. W tuck / front flip. S brake / back flip. S+A/D power carve. Space crouch, release to pop.
 Shift burn stoke. J K L I (or Z X C V) grabs, with Shift the hard ones. Q/E butter and rail switch-ups. F lift, start shot.
 R back on track / restart. M map. T/G set / go to marker. B view. H photo. Esc pause.
+Gamepad: left stick, A pop, RT stoke, X Y B LB grabs, LB/RB butter, d-pad up interact, down reset, left/right marker, Back map,
+Start pause. In menus A select, B back, Y again. On-screen texts name buttons with `Controls.label()` / `fill_in("{jump} to pop")`.
 
 ## Layout
 
@@ -44,10 +61,11 @@ R back on track / restart. M map. T/G set / go to marker. B view. H photo. Esc p
 - `player/` input to simulation, bot (tests, title screen, NPCs), `visual/` procedural pose
 - `tricks/` tracker (what was done), combo (score, multiplier, landing grades)
 - `camera/follow_cam.gd` springs, framing, FOV kick, hand sway, impulses
-- `world/` map loading, terrain (CDLOD in the vertex shader), scatter, features, lifts, NPCs, light presets, `endless/`
+- `world/` map loading, terrain (CDLOD in the vertex shader), scatter, features, lifts, skiers and birds, light presets, `endless/`
 - `missions/` one script per type; the missions themselves are data in `tools/mapgen/maps/*.py`
 - `fx/`, `audio/`, `ui/` (hud, menus, theme, web page), `shaders/`, `tests/`
-- `tools/blender/` model scripts, `tools/mapgen/` mountains, `tools/audio/` synthesis. Not exported.
+- `tools/blender/` model scripts, `tools/mapgen/` mountains, `tools/audio/` synthesis, `tools/build/` test runner, browser driver.
+  `tools/` and `tests/` are not exported.
 
 Maps are generated: edit `tools/mapgen/maps/<id>.py`, rebuild, never edit `world/maps/data/`. If a map's border changes, rebuild
 `backdrop` too. A new map also goes into `world/maps/map_list.gd`.
@@ -58,6 +76,10 @@ Maps are generated: edit `tools/mapgen/maps/<id>.py`, rebuild, never edit `world
 - Blender: +Y forward (Godot -Z), +Z up, origin on the ground, scale applied, vertex colours only, no textures. Materials called
   `glow` / `glow_far` become emissive.
 - Kicker ramps bring their own base plane, so terrain work cannot bend a ramp. Trick assist turns the skis with the flight path.
+- Rail assist: a pop right before a rail becomes a hop onto it (`_fit_to_rail`), in the air the rider is pulled over it and pressed
+  down a little (`_rail_assist`). Never pull along the rail, that brakes. `rail_test` is the judge.
+- `Ground` is one shared object: `sample()` leaves its answer in fields that the next skier overwrites. Read them at once; what a
+  rider stands on is kept in `RiderSim.on_patch`, `on_platform`, `surface` (`stand()`).
 
 ## Things that cost time to find out
 
@@ -67,4 +89,9 @@ Maps are generated: edit `tools/mapgen/maps/<id>.py`, rebuild, never edit `world
 - The sky is drawn on the far plane; keep the camera's near plane at 0.3 or distant ridges break up.
 - There is no limiter in the browser: mix levels are `LOOP_GAIN` / `SHOT_GAIN` in audio/sound.gd. No bus effects or generators on web.
 - Colours in shaders are sRGB, but `ALBEDO` read inside `light()` is linear. A light with shadows is a second, additive pass.
+- Anti-aliasing: a pixel's centre can lie outside its triangle, varyings are extrapolated there (dotted facet edges). The terrain
+  shader steps back inside with `corner`.
+- In the Compatibility renderer a MultiMesh that has custom data but no colours mixes the two up: no `COLOR` in such shaders.
+- Godot's `ui_accept` / `ui_cancel` have no gamepad buttons of their own; controls.gd adds A and B.
+- "Resources still in use at exit" from headless runs is harmless, test_all.sh ignores it.
 - Touch buttons must send real InputEvents (`Input.parse_input_event`), menus do not see `Input.action_press`.

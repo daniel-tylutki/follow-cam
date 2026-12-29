@@ -1,6 +1,6 @@
 extends Node
 ## Headless: the autopilot plays every mission of a map through the real game flow (countdown, mission, result screen).
-## godot --headless --fixed-fps 60 --path . res://tests/mission_test.tscn -- map=kestrel [only=k_warmup,k_slalom] [style=0.5] [speed=27]
+## godot --headless --fixed-fps 60 --path . res://tests/mission_test.tscn -- map=kestrel [only=k_warmup,k_slalom | part=2/5] [style=0.5] [speed=27]
 ## Fails when a mission never ends or the flow gets stuck. Results help to set medal times: the bot is a decent, careful rider.
 
 const LIMIT := 260.0
@@ -24,9 +24,11 @@ func _ready() -> void:
 	while main.state == Main.State.LOADING:
 		await get_tree().process_frame
 	var bad := 0
-	for m: Dictionary in MapList.get_map(a.map).missions:
-		if a.only == "" or m.id in str(a.only).split(","):
-			bad += await _play(m)
+	var part: PackedStringArray = str(a.get("part", "1/1")).split("/")         # 2/5: the 2nd, 7th, 12th... mission
+	var all: Array = MapList.get_map(a.map).missions
+	for i in all.size():
+		if i % int(part[1]) == int(part[0]) - 1 and (a.only == "" or all[i].id in str(a.only).split(",")):
+			bad += await _play(all[i])
 	print("MISSIONS ", "OK" if bad == 0 else "FAILED (%d)" % bad)
 	get_tree().quit(1 if bad else 0)
 
@@ -61,6 +63,7 @@ func _play(m: Dictionary) -> int:
 	if "spin" in tasks or "flip" in tasks or "grab" in tasks:
 		bot.style = 1.0
 	bot.butter = "butter" in tasks
+	bot.pipes = true
 	bot.target_speed = float(a.speed) if m.type != "follow" else 60.0
 	bot.rails = 1.0 if m.type in ["grind", "score"] or "grind" in tasks else 0.0
 	main.session.player.bot = bot
@@ -139,13 +142,15 @@ func _path(m: Dictionary, mission: Mission) -> Array:
 				if r.p[0][2] > pts[-1][1] + 8.0:
 					pts.append([r.p[0][0], r.p[0][2]])
 					pts.append([r.p[-1][0], r.p[-1][2]])
-	# pipes: from wall to wall
-	for f: Dictionary in main.session.world.map.info.features:
-		if m.type == "score" and str(f.t).contains("pipe") and f.z > from.y and f.z < m.goal.z and not m.start.has("run"):
-			var u := SurfacePatch.from_json(f)
-			for i in range(1, int(u.length / 19.0)):
-				var q := Vector2(f.x, f.z) + Vector2(f.dx, f.dz) * i * 19.0 + Vector2(-f.dz, f.dx) * (u.half + 2.0) * (1.0 if i % 2 else -1.0)
-				pts.append([q.x, q.y])
+	# pipes: from wall to wall down the longest one, and out at the end
+	if m.type == "score" and not m.start.has("run"):
+		var pipe: SurfacePatch = null
+		for f: Dictionary in main.session.world.map.info.features:
+			if str(f.t).contains("pipe") and f.z > from.y and f.z < m.goal.z:
+				var u := SurfacePatch.from_json(f)
+				if pipe == null or u.length > pipe.length:
+					pipe = u
+		pts.append_array(Bot.pipe_path(pipe))
 	if pts.size() == 1:
 		var on: Array = []
 		for r: Dictionary in main.session.world.map.info.runs:

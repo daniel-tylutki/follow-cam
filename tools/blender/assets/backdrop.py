@@ -40,20 +40,34 @@ def _color(k, faces, tree_line, snow_line=0.55, dark=0.0):
         k.paint([f], col, 0.035)
 
 
-def _border(H, cell, x0, z0, step):
-    """Points around the map edge with outward normals: (x, z, nx, nz, h), clockwise, with fans at the corners."""
+def _border(H, cell, x0, z0, step, coarse):
+    """Points around the map edge with outward normals: (x, z, nx, nz, h, 1 for every coarse-th one), clockwise, with
+    fans at the corners."""
     nz, nx = H.shape
     W, L = (nx - 1) * cell, (nz - 1) * cell
     fan = [np.radians(a) for a in (22, 45, 68)]
-    per = [(x0 + i * cell, z0, 0, -1, H[0, i]) for i in range(0, nx, step)]
-    per += [(x0 + W, z0, np.sin(a), -np.cos(a), H[0, -1]) for a in fan]
-    per += [(x0 + W, z0 + j * cell, 1, 0, H[j, -1]) for j in range(0, nz, step)]
-    per += [(x0 + W, z0 + L, np.cos(a), np.sin(a), H[-1, -1]) for a in fan]
-    per += [(x0 + i * cell, z0 + L, 0, 1, H[-1, i]) for i in range(nx - 1, -1, -step)]
-    per += [(x0, z0 + L, -np.sin(a), np.cos(a), H[-1, 0]) for a in fan]
-    per += [(x0, z0 + j * cell, -1, 0, H[j, 0]) for j in range(nz - 1, -1, -step)]
-    per += [(x0, z0, -np.cos(a), -np.sin(a), H[0, 0]) for a in fan]
+    big = lambda i: float(i % coarse == 0)
+    per = [(x0 + i * cell, z0, 0, -1, H[0, i], big(i)) for i in range(0, nx, step)]
+    per += [(x0 + W, z0, np.sin(a), -np.cos(a), H[0, -1], 1) for a in fan]
+    per += [(x0 + W, z0 + j * cell, 1, 0, H[j, -1], big(j)) for j in range(0, nz, step)]
+    per += [(x0 + W, z0 + L, np.cos(a), np.sin(a), H[-1, -1], 1) for a in fan]
+    per += [(x0 + i * cell, z0 + L, 0, 1, H[-1, i], big(i)) for i in range(nx - 1, -1, -step)]
+    per += [(x0, z0 + L, -np.sin(a), np.cos(a), H[-1, 0], 1) for a in fan]
+    per += [(x0, z0 + j * cell, -1, 0, H[j, 0], big(j)) for j in range(nz - 1, -1, -step)]
+    per += [(x0, z0, -np.cos(a), -np.sin(a), H[0, 0], 1) for a in fan]
     return np.array(per)
+
+
+def _tuck(k, p, H, cell, x0, z0):
+    """A seam allowance: from the map edge down under the terrain. Without it holes open wherever the terrain, which gets
+    coarser with distance, runs lower than the scenery."""
+    nz, nx = H.shape
+    under = np.min([H[np.clip(np.rint((p[:, 1] - z0) / cell - p[:, 3] * d), 0, nz - 1).astype(int),
+                      np.clip(np.rint((p[:, 0] - x0) / cell - p[:, 2] * d), 0, nx - 1).astype(int)] for d in range(1, 5)], 0)
+    v = [np.stack([p[:, 0] - p[:, 2] * d, -(p[:, 1] - p[:, 3] * d), y], 1) for d, y in ((10.0, under - 25.0), (8.0, under - 2.5), (0.0, p[:, 4]))]
+    n = len(p)
+    k._add(np.concatenate(v).tolist(), [(r * n + i, r * n + (i + 1) % n, (r + 1) * n + (i + 1) % n, (r + 1) * n + i) for r in range(2) for i in range(n)],
+           P.SNOW, fix=False)
 
 
 def _town(k, spots, rng):
@@ -83,16 +97,20 @@ def ring(mid, field, tree_line, step=16, dists=(0, 40, 95, 170, 270, 400, 560), 
         nz, nx = H.shape
         W, L = (nx - 1) * cell, (nz - 1) * cell
         k = MeshKit(name)
-        # near: strips stitched to the border
-        p = _border(H, cell, x0, z0, step)
-        n = len(p)
-        rows = []
-        for d in dists:
+        # near: strips stitched to the border, following it closely
+        edge = _border(H, cell, x0, z0, step // 4, step)
+        _tuck(k, edge, H, cell, x0, z0)
+        main = np.flatnonzero(edge[:, 5])
+        p = edge[main]
+        n, m = len(p), len(edge)
+        rows = [np.stack([edge[:, 0], -edge[:, 1], edge[:, 4]], 1)]
+        for d in dists[1:]:
             x, z = p[:, 0] + p[:, 2] * d, p[:, 1] + p[:, 3] * d
             y = p[:, 4] + (field(x, z) - p[:, 4]) * ss(0, dists[-1], d) - (40 if d == dists[-1] else 0)
             rows.append(np.stack([x, -z, y], 1))  # Blender: y forward = -z in Godot
         v = np.concatenate(rows).tolist()
-        polys = [(r * n + i, r * n + (i + 1) % n, (r + 1) * n + (i + 1) % n, (r + 1) * n + i) for r in range(len(dists) - 1) for i in range(n)]
+        polys = [[q % m for q in range(main[i], main[i + 1] + 1 if i + 1 < n else main[0] + m + 1)] + [m + (i + 1) % n, m + i] for i in range(n)]
+        polys += [(m + r * n + i, m + r * n + (i + 1) % n, m + (r + 1) * n + (i + 1) % n, m + (r + 1) * n + i) for r in range(len(dists) - 2) for i in range(n)]
         k._add(v, polys, P.SNOW, fix=False)
         # far: a jittered grid of evenly sized facets with a hole where the map is
         rng = np.random.default_rng(5)
@@ -118,6 +136,10 @@ def ring(mid, field, tree_line, step=16, dists=(0, 40, 95, 170, 270, 400, 560), 
             if f.normal.z < 0:
                 f.normal_flip()
         _color(k, fs, tree_line)
+        for f in fs:
+            c = f.calc_center_median()
+            if x0 + 0.1 < c.x < x0 + W - 0.1 and z0 + 0.1 < -c.y < z0 + L - 0.1 and f.calc_area() < 400 and f.normal.z > 0.7:
+                k.paint([f], P.SNOW, 0.0)
         _town(k, town, rng)
         return k.to_object()
     return make

@@ -14,6 +14,10 @@ KICKERS = {
     "kicker_l": dict(L=15.0, W=8.5, H=3.9, p=1.8, berm=2.6, deck=2.2, gap=18.0, land=34.0),
     "kicker_xl": dict(L=20.0, W=10.0, H=5.8, p=1.9, berm=3.2, deck=3.2, gap=27.0, land=46.0),
 }
+RAMPS = {
+    # a snow drift leading up to something rideable: straight, without a lip that throws people over it
+    "drift": dict(L=18.0, W=3.4, H=2.35, p=1.0, berm=3.0, deck=0.0, gap=0.0, land=0.0),
+}
 ROLLERS = {
     "roller_s": dict(L=9.0, W=9.0, H=0.9, berm=2.5),
     "roller_m": dict(L=14.0, W=12.0, H=1.6, berm=3.0),
@@ -25,6 +29,7 @@ PIPES = {
 }
 SHAPES = {}
 SHAPES.update({k: dict(kind="kicker", **v) for k, v in KICKERS.items()})
+SHAPES.update({k: dict(kind="kicker", **v) for k, v in RAMPS.items()})
 SHAPES.update({k: dict(kind="roller", **v) for k, v in ROLLERS.items()})
 SHAPES.update({k: dict(kind="pipe", **v) for k, v in PIPES.items()})
 

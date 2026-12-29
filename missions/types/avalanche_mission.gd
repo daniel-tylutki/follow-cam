@@ -20,7 +20,8 @@ func _build() -> void:
 
 func _start() -> void:
 	slide.release(float(data.speed))
-	Sound.play("avalanche", 1.0, 1.0, 0.0)
+	Sound.duck(1.0)
+	Sound.play("avalanche", 0.85, 1.0, 0.0)
 	session.cam.shake(0.8)
 
 

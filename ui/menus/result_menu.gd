@@ -43,11 +43,11 @@ func build() -> void:
 	item("Back to title", func() -> void: main.to_title())
 	if medal == 0:
 		first = again
-	hint = "%s select    %s again" % [Controls.label("accept"), Controls.label("reset")] if Controls.touch == null else " "
+	hint = "{accept} select    {again} again" if Controls.touch == null else " "
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if is_visible_in_tree() and e.is_action_pressed("reset"):
+	if is_visible_in_tree() and e.is_action_pressed("again"):
 		get_viewport().set_input_as_handled()
 		main.restart()
 

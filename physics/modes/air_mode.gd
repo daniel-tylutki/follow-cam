@@ -122,8 +122,9 @@ static func _follow_flight(s: RiderSim, dt: float) -> void:
 	s.air_fwd = s.air_fwd.rotated(s.air_up, a * (1.0 - exp(-clampf(1.8 / maxf(s.eta, 0.15), 2.0, 9.0) * dt)))
 
 
-## Keeps vertical airs above the pipe wall so they come back down on the transition instead of the deck.
-static func _pipe_assist(s: RiderSim, _dt: float) -> void:
+## Keeps vertical airs above the pipe wall so they come back down on the transition instead of the deck,
+## and before the pipe runs out into flat snow.
+static func _pipe_assist(s: RiderSim, dt: float) -> void:
 	var p := s.takeoff_patch
 	if s.takeoff_up.y > 0.72:
 		return
@@ -136,6 +137,11 @@ static func _pipe_assist(s: RiderSim, _dt: float) -> void:
 	var over := absf(v) - (p.half - 0.55)
 	var want := clampf(-over * 2.2, -2.4, 0.9)
 	s.vel += right * side * (want - out) * 0.10
+	var axis := Vector3(p.dx, 0, p.dz)
+	var along := s.vel.dot(axis)
+	var end := p.length - 7.0
+	if along > 2.0 and (s.takeoff_pos - p.pos).dot(axis) < end - 8.0 and (s.pos - p.pos).dot(axis) + along * s.eta > end:
+		s.vel -= axis * minf(5.0 * dt, along - 2.0)
 
 
 ## A gentle pull toward a rail the rider is clearly aiming for.
@@ -149,16 +155,31 @@ static func _rail_assist(s: RiderSim, dt: float) -> void:
 		var dy := s.pos.y - r.point.y
 		if dy < -0.35 or dy > 3.2 or r.s <= 0.0 or r.s >= r.length:
 			continue
-		var off := Vector3(r.point.x - s.pos.x, 0, r.point.z - s.pos.z)
-		var d := off.length()
-		if d < 0.02 or d > Tuning.RAIL_MAGNET + r.half:
+		# strictly sideways: above a sloping rail its closest point lies behind the rider, and pulling there would brake
+		var side := Vector3(r.dir.z, 0, -r.dir.x).normalized()
+		var d := (r.point - s.pos).dot(side)
+		if absf(d) > Tuning.RAIL_MAGNET + r.half:
 			continue
 		var hv := Vector3(s.vel.x, 0, s.vel.z)
 		if absf(hv.dot(r.dir)) < hv.length() * 0.75:
 			continue
-		var lateral := off / d
-		s.vel += lateral * (d * 7.0 - hv.dot(lateral)) * minf(1.0, 9.0 * dt)
+		s.vel += side * (d * 7.0 - hv.dot(side)) * minf(1.0, 9.0 * dt)
+		_press_onto(s, r, dt)
 		return
+
+
+## Pushes a flight just above a rail down a little, so that it ends on the rail's first half and not behind it.
+static func _press_onto(s: RiderSim, r: RailPath, dt: float) -> void:
+	if absf(s.flip_vel) > 1.5:
+		return
+	var flat := Vector3(r.dir.x, 0, r.dir.z)
+	var slope := r.dir.y / flat.length()                       # of the rail, along its own direction
+	flat = flat.normalized()
+	var along := s.vel.dot(flat)
+	var high := s.pos.y - r.point.y - slope * (s.pos - r.point).dot(flat)
+	var t := clampf((r.length - r.s if along > 0.0 else r.s) / maxf(absf(along), 1.0) * 0.4, 0.1, 0.4)
+	var need := 2.0 * (high + (s.vel.y - slope * along) * t) / (t * t)
+	s.vel.y -= clampf(need - Tuning.GRAVITY_AIR, 0.0, Tuning.RAIL_PRESS) * dt
 
 
 static func _predict(s: RiderSim) -> void:
@@ -188,6 +209,7 @@ static func _land(s: RiderSim, gap: float) -> void:
 	var n := g.n
 	s.pos -= n * gap
 	s.pos.y = g.h
+	s.stand()
 	var b := s.air_basis()
 	var impact := -s.vel.dot(n)
 	var vt := s.vel + n * impact
@@ -216,8 +238,7 @@ static func _land(s: RiderSim, gap: float) -> void:
 		grade = Grade.CLEAN
 	if impact > Tuning.IMPACT_BAIL and s.invulnerable <= 0.0:
 		grade = Grade.BAIL
-	var rough := g.surface_at(s.pos.x, s.pos.z) == Ground.Surface.ROCK
-	if rough and impact > 9.0:
+	if s.surface == Ground.Surface.ROCK and impact > 9.0:
 		grade = mini(grade, Grade.SKETCHY)
 	var info := {
 		"grade": grade, "impact": impact, "air": s.air_time, "spin": s.spin, "flip": s.flip, "speed": v, "off": off, "tilt": tilt,
