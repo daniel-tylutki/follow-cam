@@ -50,6 +50,29 @@ func approach(o: RiderPose, k: float) -> void:
 		grab_r_left = o.grab_r_left
 
 
+## Riding a snowboard switch: the same stance with the tail in front. The feet stay in the bindings, the body opens toward
+## the other end of the board, so a regular rider now stands like a goofy one.
+func reverse() -> void:
+	var m := Vector3(-1, 1, 1)
+	var r := Vector3(1, -1, -1)
+	var z := Vector3(1, 1, -1)
+	pelvis *= z
+	pelvis_rot = Vector3(pelvis_rot.x, -PI - pelvis_rot.y, -pelvis_rot.z)
+	chest_rot *= r
+	head_rot *= r
+	var t := hand_l
+	hand_l = hand_r * m
+	hand_r = t * m
+	gear_l *= z
+	gear_l_rot *= Vector3(-1, -1, 1)
+	var w := grab_l
+	grab_l = grab_r
+	grab_r = w
+	t = point_l
+	point_l = point_r * z
+	point_r = t * z
+
+
 ## Swaps left and right (goofy stance, mirrored grabs).
 func mirror() -> void:
 	var m := Vector3(-1, 1, 1)

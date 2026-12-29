@@ -13,6 +13,11 @@ var look := 0.0                 ## extra head yaw toward the camera friend, set 
 var celebrate := 0.0            ## seconds of fist-pump left
 var _t := 0.0
 var _target := RiderPose.new()
+# Board poses are written for a regular rider going nose first, then turned around at the end. What has a real direction
+# (leaning, spinning, looking) is multiplied by these first, so that it still points the right way afterwards.
+var _switch := false            ## the tail leads
+var _side := 1.0                ## -1 when left and right get swapped (goofy)
+var _twist := 1.0               ## -1 when turning left and right get swapped (goofy or switch, but not both)
 
 
 func setup(r: RiderRig) -> void:
@@ -30,6 +35,9 @@ func update(s: RiderSim, dt: float) -> void:
 	squash = clampf(squash + squash_v * dt, -0.34, 0.12)
 	_target = RiderPose.new()
 	var t := _target
+	_switch = rig.is_board and _tail_first(s)
+	_side = rig.side if rig.is_board else 1.0
+	_twist = -_side if _switch else _side
 	var rate := 11.0
 	match s.mode:
 		RiderSim.Mode.GROUND:
@@ -51,11 +59,27 @@ func update(s: RiderSim, dt: float) -> void:
 		t.chest_rot.x += squash * 1.1
 		t.hand_l.y += squash * -0.35
 		t.hand_r.y += squash * -0.35
+	if _switch:
+		t.reverse()
 	if rig.is_board and rig.side < 0.0:
+		t.gear_r = t.gear_l             # the board counts as the left ski, and mirroring swaps the two
+		t.gear_r_rot = t.gear_l_rot
 		t.mirror()
 	pose.approach(t, 1.0 - exp(-rate * dt))
 	rig.gear_mat.set_shader_parameter("flex", _flex(s))
 	rig.pose(pose)
+
+
+## Which end of the board leads. In the air the rider opens up to the new front just before touching down.
+func _tail_first(s: RiderSim) -> bool:
+	if s.mode == RiderSim.Mode.BAIL or s.mode == RiderSim.Mode.LIFT:
+		return false
+	if s.mode == RiderSim.Mode.AIR and s.grab == 0 and s.eta < 0.22 and s.air_time > 0.16 and absf(s.flip_vel) < 1.5:
+		var v := Vector3(s.vel.x, 0, s.vel.z)
+		var d := -s.air_basis().z.dot(v)
+		if absf(d) > v.length() * 0.25:
+			return d < 0.0
+	return s.travel < 0.0
 
 
 func _flex(s: RiderSim) -> float:
@@ -77,7 +101,7 @@ func _ground(s: RiderSim, t: RiderPose, dt: float) -> void:
 	crouch = lerpf(crouch, clampf(0.22 + 0.55 * charging + (s.load_g - 1.0) * 0.16 + absf(lean) * 0.25 + 0.18 * smoothstep(6.0, 24.0, v), 0.0, 1.0), 1.0 - exp(-10.0 * dt))
 	var h := lerpf(0.84, 0.52, crouch)
 	var bump := sin(_t * 23.0) * 0.006 * smoothstep(8.0, 26.0, v)
-	t.pelvis = Vector3(-sin(lean) * h * 0.86, cos(lean) * h + bump, 0.05 + 0.06 * crouch)
+	t.pelvis = Vector3(-sin(lean) * h * 0.86 * _side, cos(lean) * h + bump, 0.05 + 0.06 * crouch)
 	if rig.is_board:
 		_board_ground(s, t, v, power)
 	else:
@@ -174,20 +198,21 @@ func _ski_ground(s: RiderSim, t: RiderPose, dt: float, v: float, power: float) -
 
 
 func _board_ground(s: RiderSim, t: RiderPose, v: float, power: float) -> void:
-	var e := s.edge * s.travel
+	var e := s.edge * s.travel * _side
+	var tilt := lean * _side       # + heel side, - toe side
 	t.pelvis_rot = Vector3(-0.10 - 0.25 * crouch, -1.12 + e * 0.15, 0)
 	t.pelvis_rot.z = 0.0
 	# leaning sideways means bending at the hips or sitting back, because the body faces across the board
-	t.pelvis_rot.x += lean * 0.45
-	t.chest_rot = Vector3(-0.14 - 0.28 * crouch - lean * 0.40, 0.34, 0.06)
-	t.head_rot = Vector3(0.12 + 0.25 * crouch, 0.72 * s.travel - (0.0 if s.travel > 0.0 else 0.35), 0)
+	t.pelvis_rot.x += tilt * 0.45
+	t.chest_rot = Vector3(-0.14 - 0.28 * crouch - tilt * 0.40, 0.34, 0.06)
+	t.head_rot = Vector3(0.12 + 0.25 * crouch, 0.72, 0)
 	t.gear_l = Vector3.ZERO
-	t.gear_l_rot = Vector3(0, 0, lean * 0.95)
+	t.gear_l_rot = Vector3(0, 0, tilt * 0.95)
 	t.hand_l = Vector3(-0.50, 0.12, -0.16)
 	t.hand_r = Vector3(0.50, 0.10, -0.20)
 	t.knees = 0.35
 	if power > 0.05:
-		if lean < 0.0:
+		if tilt < 0.0:
 			t.grab_l = power * 0.9      # toe side: front hand in the snow
 			t.point_l = Vector3(0.58, 0.05, -0.30)
 		else:
@@ -219,7 +244,7 @@ func _board_ground(s: RiderSim, t: RiderPose, v: float, power: float) -> void:
 		var br := sin(_t * 1.8) * 0.012
 		t.pelvis = Vector3(-0.03, 0.80 + br, 0.0)
 		t.chest_rot = Vector3(-0.12 + br, 0.30, 0)
-		t.head_rot = Vector3(0.05, 0.6 + sin(_t * 0.43) * 0.4 + look, 0)
+		t.head_rot = Vector3(0.05, 0.6 + sin(_t * 0.43) * 0.4 + look * _twist, 0)
 		t.hand_l = Vector3(-0.32, -0.08, -0.06)
 		t.hand_r = Vector3(0.32, -0.08, -0.06)
 	_cheer(t)
@@ -249,7 +274,7 @@ func _butter(s: RiderSim, t: RiderPose) -> void:
 # --- in the air -------------------------------------------------------------------------------------------------
 func _air(s: RiderSim, t: RiderPose) -> void:
 	lean *= 0.9
-	var spinning := clampf(s.spin_vel / Tuning.SPIN_RATE, -1.0, 1.0)
+	var spinning := clampf(s.spin_vel / Tuning.SPIN_RATE, -1.0, 1.0) * _twist
 	var flipping := clampf(s.flip_vel / Tuning.FLIP_RATE, -1.0, 1.0)
 	var spot := 1.0 - smoothstep(0.18, 0.55, s.eta)          # reaching for the landing
 	if s.air_time < 0.16:
@@ -264,7 +289,7 @@ func _air(s: RiderSim, t: RiderPose) -> void:
 		t.gear_l = Vector3.ZERO
 		t.pelvis_rot = Vector3(-0.18 - 0.2 * tight, -1.12, 0)
 		t.chest_rot = Vector3(-0.22, 0.25 - spinning * 0.55, 0.0)
-		t.head_rot = Vector3(0.20, 0.55 * s.travel - spinning * 0.55, 0)
+		t.head_rot = Vector3(0.20, 0.55 - spinning * 0.55, 0)
 		t.gear_l_rot = Vector3(0.05, spinning * 0.12, 0.04)
 		t.hand_l = Vector3(-0.60, 0.26, -0.05)
 		t.hand_r = Vector3(0.60, 0.26, -0.05)
@@ -303,7 +328,7 @@ func _grind(s: RiderSim, t: RiderPose) -> void:
 	var b := s.balance
 	var across := absf(sin(s.rail_yaw))
 	# balance shows as the body tipping over the rail; in the board frame that axis depends on the board's angle
-	var tip := Vector3(-b * cos(s.rail_yaw), 0, b * sin(s.rail_yaw) * -1.0)
+	var tip := Vector3(-b * cos(s.rail_yaw) * _side, 0, b * sin(s.rail_yaw) * (1.0 if _switch else -1.0))
 	var h := 0.60
 	t.pelvis = Vector3(-tip.x * -0.20, h, 0.03 + tip.z * 0.20)
 	var press := s.rail_press

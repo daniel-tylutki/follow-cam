@@ -1,8 +1,8 @@
 extends Node3D
-## Developer tool: contact sheet of rider poses. args: board=0|1 set=ride|grab out=file.png view=back|side|front
+## Developer tool: contact sheet of rider poses. args: board=0|1 set=ride|grab out=file.png view=back|side|front [switch=1] [goofy=1]
 
 func _ready() -> void:
-	var a := {"board": "0", "set": "ride", "out": "user://poses.png", "view": "back", "outfit": "0"}
+	var a := {"board": "0", "set": "ride", "out": "user://poses.png", "view": "back", "outfit": "0", "switch": "0", "goofy": "0"}
 	for s in OS.get_cmdline_user_args():
 		var kv := s.split("=", true, 1)
 		if kv.size() == 2:
@@ -28,18 +28,22 @@ func _ready() -> void:
 		var rig := RiderRig.new()
 		add_child(rig)
 		rig.set_board(board)
+		rig.side = -1.0 if a.goofy == "1" else 1.0
 		rig.set_outfit(int(a.outfit) if a.set == "ride" else i, i % 6)
 		var an := RiderAnimator.new()
 		an.setup(rig)
 		var s := RiderSim.new()
 		s.set_discipline(board)
 		_state(s, names[i])
+		if a.switch == "1":
+			s.travel = -1.0
+			s.rail_yaw += PI
 		for k in 90:
 			an.update(s, 1.0 / 60.0)
 		var turn := {"back": 0.35, "side": 1.45, "front": PI - 0.5}[a.view] as float
 		var up := 0.9 if a.set == "grab" or names[i] in ["air", "spin", "lift", "grind", "slide"] else 0.0
 		rig.position = Vector3((i % cols - (cols - 1) * 0.5) * 2.3, up, (i / cols) * 3.4)
-		rig.rotation.y = turn
+		rig.rotation.y = turn + (PI if a.switch == "1" else 0.0)
 		var l := Label3D.new()
 		l.text = names[i]
 		l.pixel_size = 0.004
